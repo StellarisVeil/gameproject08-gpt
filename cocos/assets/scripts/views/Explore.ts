@@ -84,21 +84,21 @@ export function buildExplore(root: Node, app: App) {
     buildPouches(root, app);
     cloudDivider(root, DIVIDER_Y);
 
-    // 乾坤袋抬头：左标题 + 右侧动作（整理 / 旋转·放回）
+    // 乾坤袋抬头：标题 + 容量在上一行，地点摘要与动作（整理 / 旋转·放回）在下一行
     const sel = t.bag[app.selected];
     label(root, '乾坤袋', -332, HEAD1_Y, 36, P.ink, HorizontalTextAlignment.LEFT, 220, true);
-    if (sel) {
-        paperButton(root, 180, HEAD1_Y, 96, 46, '旋转', () => app.rotate(), { size: 21 });
-        paperButton(root, 284, HEAD1_Y, 96, 46, '放回', () => app.putBack(), { size: 21 });
-    } else {
-        paperButton(root, 273, HEAD1_Y, 118, 46, '整理', () => app.doSort(), { size: 21 });
-    }
+    label(root, `4×${rows} · ${sum(t.bag, area)}/${rows * 4} 格`,
+        332, HEAD1_Y, 23, P.inkSoft, HorizontalTextAlignment.RIGHT, 240);
     label(root, sel
         ? `${ITEM_NAMES[sel.id]} · 点空格移动`
         : `${REGIONS[i].name} · 剩余 ${room.filter((r) => r.x).length} 袋 · 今日已开 ${t.opened} 箱`,
-        -332, HEAD2_Y, 20, P.inkFaint, HorizontalTextAlignment.LEFT, 390);
-    label(root, `4×${rows} · ${sum(t.bag, area)}/${rows * 4} 格`,
-        332, HEAD2_Y, 20, P.inkSoft, HorizontalTextAlignment.RIGHT, 240);
+        -332, HEAD2_Y, 20, P.inkFaint, HorizontalTextAlignment.LEFT, 400);
+    if (sel) {
+        paperButton(root, 198, HEAD2_Y, 84, 40, '旋转', () => app.rotate(), { size: 20 });
+        paperButton(root, 290, HEAD2_Y, 84, 40, '放回', () => app.putBack(), { size: 20 });
+    } else {
+        paperButton(root, 280, HEAD2_Y, 104, 40, '整理', () => app.doSort(), { size: 20 });
+    }
 
     // 格子盘
     const cell = Math.min(104, (GRID_TOP - GRID_BOTTOM - (rows - 1) * COL_GAP) / rows);
@@ -408,22 +408,23 @@ function buildPouches(root: Node, app: App) {
             label(pill, `灵力 ${r.cost}`, 0, 0, 22, P.ink, HorizontalTextAlignment.CENTER, 108, true);
         } else {
             const x = r.x!;
-            const cw = Math.min(step - 8, 170);
-            const card = rect(holder, 'Card', 0, bodyH / 2 + 42, cw, 64, '#fffdf4', 13, 250, Q_INK[x.q], 1.6);
-            label(card, `${QUALITIES[x.q]}·${ITEM_NAMES[x.id]}`, 0, 12, 21, Q_INK[x.q],
+            const cw = Math.min(step - 14, 164);
+            const tiny = cw < 136;
+            const card = rect(holder, 'Card', 0, bodyH / 2 + 44, cw, 62, '#fffdf4', 13, 250, Q_INK[x.q], 1.6);
+            label(card, `${QUALITIES[x.q]}·${ITEM_NAMES[x.id]}`, 0, 12, tiny ? 19 : 21, Q_INK[x.q],
                 HorizontalTextAlignment.CENTER, cw - 14, true);
-            label(card, `${x.w}×${x.h} 卖${value(x)} 炼${power(x)}`, 0, -14, 17, P.inkSoft,
+            label(card, `${x.w}×${x.h} 卖${value(x)} 炼${power(x)}`, 0, -14, tiny ? 15 : 17, P.inkSoft,
                 HorizontalTextAlignment.CENTER, cw - 14);
             const ic = itemIcon(x.id);
             if (ic) {
                 const d = bodyW * 0.7;
                 const glow = box(holder, 'Glow', 0, 0, d * 1.8, d * 1.8);
                 const gg = glow.addComponent(Graphics);
-                gg.fillColor = color('#fffdf4', 74);
-                gg.circle(0, 0, d * 0.78);
+                gg.fillColor = color('#fffdf4', 40);
+                gg.circle(0, 0, d * 0.74);
                 gg.fill();
-                gg.fillColor = color('#fffdf4', 88);
-                gg.circle(0, 0, d * 0.58);
+                gg.fillColor = color('#fffdf4', 46);
+                gg.circle(0, 0, d * 0.54);
                 gg.fill();
                 spriteOf(holder, ic, 0, 0, d, d);
             }
@@ -446,7 +447,7 @@ function drawPouch(parent: Node, w: number, h: number, body: string, dark: strin
     const g = n.addComponent(Graphics);
     const nw = w * 0.17;
     const top = h * 0.5;
-    const neckB = top - h * 0.28;
+    const neckB = top - h * 0.20;
     const bw = w * 0.5;
     const bot = -h * 0.5;
 
@@ -487,6 +488,14 @@ function drawPouch(parent: Node, w: number, h: number, body: string, dark: strin
     g.roundRect(-nw - 4, neckB - 9, nw * 2 + 8, 18, 6);
     g.fill();
 
+    // 袋口翻边（收口之上那一圈折布）
+    g.fillColor = color(dark, 135);
+    g.roundRect(-nw - 3, top - 11, nw * 2 + 6, 12, 4);
+    g.fill();
+    g.fillColor = color('#ffffff', 26);
+    g.roundRect(-nw - 3, top - 11, nw * 2 + 6, 5, 3);
+    g.fill();
+
     if (opened) {
         // 张开的口
         g.fillColor = color('#2b2521', 200);
@@ -513,43 +522,51 @@ function drawPouch(parent: Node, w: number, h: number, body: string, dark: strin
 // ---------------------------------------------------------------- 云纹分隔
 
 function cloudDivider(root: Node, y: number) {
-    const n = box(root, 'CloudLine', 0, y, 720, 34);
+    const n = box(root, 'CloudLine', 0, y, 720, 40);
     const g = n.addComponent(Graphics);
-    const c = '#b6c0a0';
+    const c = '#a8b48d';
 
-    g.strokeColor = color(c, 200);
-    g.lineWidth = 1.5;
+    // 双线：主线 + 下方一缕细线，让卷云更立体
+    g.strokeColor = color(c, 225);
+    g.lineWidth = 2;
     g.moveTo(-330, 0);
-    g.lineTo(-48, 0);
-    g.moveTo(48, 0);
+    g.lineTo(-52, 0);
+    g.moveTo(52, 0);
     g.lineTo(330, 0);
+    g.stroke();
+    g.strokeColor = color(c, 120);
+    g.lineWidth = 1;
+    g.moveTo(-300, -6);
+    g.lineTo(-70, -6);
+    g.moveTo(70, -6);
+    g.lineTo(300, -6);
     g.stroke();
 
     // 两端云头（左右镜像）
     for (const d of [-1, 1]) {
-        g.strokeColor = color(c, 200);
-        g.lineWidth = 1.5;
-        g.moveTo(d * 292, 0);
-        g.bezierCurveTo(d * 300, -12, d * 286, -16, d * 278, -8);
-        g.bezierCurveTo(d * 272, -2, d * 278, 6, d * 286, 4);
+        g.strokeColor = color(c, 220);
+        g.lineWidth = 2;
+        g.moveTo(d * 286, 0);
+        g.bezierCurveTo(d * 296, -14, d * 280, -18, d * 271, -9);
+        g.bezierCurveTo(d * 264, -2, d * 271, 8, d * 280, 5);
         g.stroke();
-        g.fillColor = color(c, 170);
-        g.circle(d * 316, 0, 3);
+        g.fillColor = color(c, 190);
+        g.circle(d * 312, 0, 3.4);
         g.fill();
     }
 
     // 中心菱花
-    g.fillColor = color('#93a986', 230);
-    g.moveTo(-7, 0);
-    g.lineTo(0, -7);
-    g.lineTo(7, 0);
-    g.lineTo(0, 7);
+    g.fillColor = color('#8ba07d', 235);
+    g.moveTo(-9, 0);
+    g.lineTo(0, -9);
+    g.lineTo(9, 0);
+    g.lineTo(0, 9);
     g.close();
     g.fill();
-    g.fillColor = color('#c3c9a9', 210);
-    g.circle(-20, 0, 3);
+    g.fillColor = color('#c3c9a9', 220);
+    g.circle(-24, 0, 3.2);
     g.fill();
-    g.circle(20, 0, 3);
+    g.circle(24, 0, 3.2);
     g.fill();
 }
 

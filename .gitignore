@@ -1,0 +1,15 @@
+# 可可编辑器缓存（可重建）
+cocos/library/
+cocos/temp/
+cocos/build/
+cocos/profiles/
+cocos/local/
+
+# 中间产物（AGENTS.md 约定：整包可删）
+_temp/
+
+# 依赖与系统垃圾
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

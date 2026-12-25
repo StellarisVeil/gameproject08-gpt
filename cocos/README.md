@@ -2,6 +2,8 @@
 
 > **界面说明**：玩法是 08 的「进秘境 → 点进去搜刮 → 回洞府理宝」。
 > 洞府与地图已改为水墨玉青 + 淡金描边的新版界面（`hall_bg`、`explore_map_bg`、`explore/` 切图）。
+> 探索页的面板与格子用正式 UI 套件 `art/ui/**`（`美术原图/成品素材/UI` 两张效果图切出），
+> 不再用代码平涂的纸色和格子。
 > 早期合并 07 时用过的主界面图层（`menu/**`、`fx/**`）已不再引用并从工程删除；
 > 07 的战斗/搜打撤/经脉/悟道/周天/转世也没有接入。
 
@@ -67,16 +69,17 @@
 | --- | --- |
 | `assets/scenes/Main.scene` | 唯一场景：Canvas 720×1242 + 正交相机 + Game 节点 |
 | `scripts/Boot.ts` | 入口组件（挂在 Game 节点），建 App 后渲染首屏 |
-| `scripts/Data.ts` | 13 个区域 + 13 枚玉牌坐标、品质权重、售价/灵气表、调色板 |
+| `scripts/Data.ts` | 13 个区域 + 13 枚玉牌坐标、品质权重、售价/灵气表、调色板（道具表从 `ItemTable.ts` 转出） |
+| `scripts/ItemTable.ts` | 51 件道具总表（名字 / 占格宽高 / 稀有度 / 可出现区域），由 `../scripts/gen_items.py` 生成 |
 | `scripts/Types.ts` | 存档结构、`fits/auto/sortBag` 背包算法 |
-| `scripts/Art.ts` | 60 张贴图预加载 + 图集取图 |
+| `scripts/Art.ts` | 99 张贴图预加载 + 图集取图 |
 | `scripts/Ui.ts` | 坐标换算 `X()/Y()/px()/py()`、`box/sprite/label/rect/button/bar/hr` |
 | `scripts/App.ts` | 全部游戏动作（入谷/开箱/拾取/摆放/卖炼/修炼/渡劫/存档） |
 | `scripts/views/Hall.ts` | 洞府：头像框、修为卷轴、货币/灵气状态、底部五页签（洞府/功法/历练/宗门/宝囊）、进入秘境、功法阁 |
 | `scripts/views/Map.ts` | 世界地图：探索底图 + 13 枚竖排玉牌 + 地标热区 + 点击金光特效 |
-| `scripts/views/Explore.ts` | 地点探索：宣纸底 + 近景水墨山景 + 四只布袋（开袋见宝）+ 乾坤袋网格（拖放/旋转） |
+| `scripts/views/Explore.ts` | 地点探索：`ui/ui_sheet` 纸面 + `ui/ui_banner` 祥云横幅 + 近景水墨山景 + 四只布袋（开袋见宝）+ 乾坤袋网格（`ui/ui_cell`，拖放/旋转） |
 | `scripts/views/Modals.ts` | 弹窗：洞府、功法、宗门、宝囊、乾坤袋、图鉴、灵狼、雷劫、理宝、手札、设置 |
-| `resources/art/**` | 当前界面切图：`hall`（6）、`map`（底图 + 13 玉牌）、`explore`（8）、`items`（12）、`medals`（4）、`scenes`（3 张兜底 + 13 张区域近景） |
+| `resources/art/**` | 当前界面切图：`hall`（6）、`map`（底图 + 13 玉牌）、`ui`（横幅 / 纸面 / 格子 3 张）、`explore`（7）、`items`（51）、`medals`（4）、`scenes`（3 张兜底 + 13 张区域近景） |
 
 ## 移植时做的近似（和原版不完全一样的地方）
 
@@ -102,26 +105,46 @@
 | 进入秘境 | 画卷式主按钮 |
 | 功法阁 | 四张功法卡 + `medal4/6/7/8` 勋章图标 |
 | 世界地图 | `explore_map_bg` 全图 + 13 枚 `plaque_*` 竖排玉牌，玉牌与地标都可点 |
-| 地点探索 | 宣纸底 + 分区近景；`explore/ex_*` 的布袋、格子、云纹分隔、底部双按钮都是切图 |
-| 宝物/近景 | `items/item0..11`、`scenes/region*`（garden/library/cave 兜底） |
+| 地点探索 | `ui/ui_banner` 顶部祥云横幅 + `ui/ui_sheet` 纸面铺满 + `ui/ui_cell` 乾坤袋格子；`explore/ex_*` 的布袋、云纹分隔、底部双按钮也是切图 |
+| 宝物/近景 | `items/item0..50`（51 件道具图标）、`scenes/region*`（garden/library/cave 兜底） |
 
 调色板集中在 `scripts/Data.ts` 的 `C`，改一处全局生效。
 
+## 道具配置（51 件）怎么改
+
+唯一真源是仓库根目录 `scripts/gen_items.py` 里的 `ITEMS` 表（名称 / 宽 / 高 / 稀有度 / 可出现区域）。改完重跑：
+
+```powershell
+py scripts/gen_items.py
+```
+
+一次产出三样东西，不要手改其中任何一份：
+
+| 产物 | 用途 |
+| --- | --- |
+| `cocos/assets/scripts/ItemTable.ts` | 游戏运行时读的道具表（`ITEM_NAMES` / `ITEM_WH` / `ITEM_RARITY` / `ITEM_REGIONS`） |
+| `道具配置表.xlsx` | 策划看的 Excel：道具表 / 区域掉落 / 经济公式 三张子表 |
+| `cocos/assets/resources/art/items/item{id}.png` | 按 id 重命名的 51 张图标，图源 `美术原图/修仙道具独立PNG_51件_无角标_几x几/` |
+
+掉落规则：每区 4 只袋子，`REGIONS[i].pool` 决定能开出哪些道具，开袋时按 `WEIGHTS[k]` 摇品阶，
+卖价 = 每格售价 × 占格数，炼化 = 每格灵气 × 占格数。L 型的龙骨神弩、盘龙拐杖按外接矩形（3×2 / 2×2）占格。
+
 ## 验收截图（历史）
 
-`docs/shots/` 里是 2026-12-24 构建时用 Playwright 驱动本机 Chrome（swiftshader 软渲染）截的真实画面：
-当时日志为 `[Art] 已加载 92/92 张贴图`、`[Qixia] 启动完成`，控制台除 favicon 404 外无报错；
-清理未引用资源后贴图集缩到 60 张（以 `Art.ts` 的 `PATHS` 为准）。
-其中探索页（03–06）是当前版式；洞府/地图（01/02）仍为旧界面，仅作历史参考，当前界面以代码为准。
+`docs/shots/` 里是 2026-12-24 / 12-25 构建时用 Playwright 驱动本机 Chrome（swiftshader 软渲染）截的真实画面：
+启动日志为 `[Qixia] 启动完成`，控制台除 favicon 404 外无报错；接入 51 件道具 + 正式 UI 套件后贴图集为
+101 张（以 `Art.ts` 的 `PATHS` 为准），日志 `[Art] 已加载 101/101 张贴图`。
+其中探索页（03–06）、图鉴（07-catalog）是当前版式；洞府/地图（01/02）仍为旧界面，仅作历史参考，当前界面以代码为准。
 
 | 图 | 界面 |
 | --- | --- |
 | `docs/shots/01-hall.png` | 旧版洞府：水墨山水底图、浮岛打坐、修为卷轴（历史） |
 | `docs/shots/02-map.png` | 世界地图：日条 + 水墨地图 + 13 枚竖排玉牌热区 |
 | `docs/shots/07-map-hover.png` | 鼠标划过地标的实机反馈：区域边缘浮起一圈淡金微光描边 |
-| `docs/shots/03-explore.png` | 地点探索（进页初始）：宣纸底、水墨近景、四只未开布袋、乾坤袋 4×4 |
-| `docs/shots/04-open.png` | 点开一只布袋：袋口张开、宝物裁进袋腹，上方浮出牌卡 |
+| `docs/shots/03-explore.png` | 地点探索（进页初始）：祥云横幅 + 纸面面板、水墨近景、四只未开布袋、乾坤袋 4×4 格子 |
+| `docs/shots/04-open.png` | 点开一只布袋：宝物浮出牌卡（耗灵力 / 品名 / 卖炼） |
 | `docs/shots/05-loot.png` | 拾取后：该袋压暗转「已取」，宝物进乾坤袋占格 |
+| `docs/shots/07-catalog.png` | 珍宝图鉴 51 件：5 列网格，已收集的亮、未收集的半透明 |
 | `docs/shots/06-explore-24.png` | 乾坤袋扩到 6 行上限：24 个格子随行数自动缩放 |
 
 > 复现方法：`py -m http.server 8124`（CWD 指向 `build/web-mobile`）后跑截图脚本，

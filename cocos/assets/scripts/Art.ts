@@ -29,10 +29,13 @@ const PATHS: string[] = [
     'art/explore/ex_bag2',
     'art/explore/ex_bag3',
     'art/explore/ex_bag4',
-    'art/explore/ex_cell',
     'art/explore/ex_divider',
     'art/explore/ex_btn_move',
     'art/explore/ex_btn_home',
+    // 正式 UI 套件（`美术原图/成品素材/UI` 两张面板图切出）：顶部祥云横幅 / 纸面 / 乾坤袋格子
+    'art/ui/ui_banner',
+    'art/ui/ui_sheet',
+    'art/ui/ui_cell',
 ];
 
 export function preload(): Promise<void> {

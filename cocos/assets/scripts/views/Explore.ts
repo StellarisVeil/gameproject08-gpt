@@ -1,12 +1,14 @@
 /**
- * 地点探索（区域点开后的界面）：直接用用户给的效果图切图还原「宣纸 + 布袋 + 乾坤袋」。
+ * 地点探索（区域点开后的界面）：面板与格子都换成正式 UI 切图。
+ * - 面板：`art/ui/ui_sheet`（纸面，铺满整屏）+ `art/ui/ui_banner`（顶部祥云横幅压在最上沿）
  * - 顶部：历练天数木牌 / 灵石玉牌 / 灵力进度胶囊（右端圆形「札」开寻仙手札）
  * - 上部：区域近景按原比例裁切铺满（不拉伸），底部渐隐进纸面
  * - 中部：四只绣纹布袋（切图，= 原宝箱），头顶白签显示耗灵力 / 品名 / 已取
- * - 下部：乾坤袋 4×N 格（格子也是切图），拖放 / 旋转 / 拖出丢弃沿用原逻辑
+ * - 下部：乾坤袋 4×N 格（`art/ui/ui_cell`），拖放 / 旋转 / 拖出丢弃沿用原逻辑
  * - 底部：换点位 / 回洞府 双按钮（切图）
  *
- * 切图来源：`art/explore/ex_*`，由效果图（1344×2990）抠出，纸色统一 #ecf1eb。
+ * 切图来源：`art/ui/*` 由 `美术原图/成品素材/UI` 两张效果图切出（横幅 2376×224、纸面 2162×1284、
+ * 格子 1492²）；布袋 / 云纹分隔 / 按钮仍是 `art/explore/ex_*`。
  */
 
 import {
@@ -29,9 +31,9 @@ import { box, color, label, rect, sprite, spriteOf } from '../Ui';
 
 // ---------------------------------------------------------------- 版式与配色
 
-/** 纸色取自效果图，格子/分隔/按钮切图的底就是它，必须一致才不会露出方块边 */
+/** 纸色取自 UI 效果图的纸面，近景渐隐和切图底色都要跟它一致才不会露出方块边 */
 const P = {
-    paper: '#ecf1eb',
+    sheet: '#eff5ea',
     ink: '#3f4a42',
     inkSoft: '#6d7a70',
     inkFaint: '#8d9a90',
@@ -51,15 +53,19 @@ const Q_TINT = ['#eef1ea', '#e4f1e8', '#e5ecf6', '#ede5f5', '#f7ead9'];
 const POUCH_ART = ['ex_bag1', 'ex_bag2', 'ex_bag3', 'ex_bag4'];
 
 // 竖向版式（设计坐标：画布中心为 0，上正下负）
+const BANNER_H = 68;                  // 顶部祥云横幅高度（720 宽下的原比例）
+const SCENE_TOP = 621 - BANNER_H;     // 近景顶边 = 横幅下沿
 const SCENE_BOTTOM = 221;
+const SCENE_INSET = 7;                // 近景左右让出纸面的描边
+const HUD_Y = 504;
 const POUCH_Y = 232;
 const POUCH_H = 170;
 const DIVIDER_Y = 142;
 const HEAD1_Y = 100;
 const HEAD2_Y = 66;
 const GRID_TOP = 38;
-const GRID_BOTTOM = -492;
-const BTN_Y = -528;
+const GRID_BOTTOM = -500;
+const BTN_Y = -545;
 
 // ---------------------------------------------------------------- 主界面
 
@@ -70,7 +76,9 @@ export function buildExplore(root: Node, app: App) {
     const rows = s.rows;
     const room = t.rooms[i];
 
-    rect(root, 'Paper', 0, 0, 720, 1242, P.paper);
+    // 面板：纸面铺满 + 顶部祥云横幅压在最上沿（正式 UI 切图，替换原来的平涂纸色）
+    sprite(root, 'ui_sheet', 0, 0, 720, 1242);
+    sprite(root, 'ui_banner', 0, 621 - BANNER_H / 2, 720, BANNER_H);
     buildScene(root, i);
     buildHud(root, app);
     buildDivider(root, DIVIDER_Y);
@@ -92,9 +100,9 @@ export function buildExplore(root: Node, app: App) {
         paperButton(root, 280, HEAD2_Y, 104, 40, '整理', () => app.doSort(), { size: 20 });
     }
 
-    // 格子盘：格子用效果图切的 ex_cell（切图自带 4px 纸边，按 156/148 放大补偿）
+    // 格子盘：格子用正式 UI 切图 ui_cell（148 宽的纸牌，整块铺满格子）
     const gap = 12;
-    const cell = Math.min(104, (GRID_TOP - GRID_BOTTOM - (rows - 1) * gap) / rows);
+    const cell = Math.min(120, (GRID_TOP - GRID_BOTTOM - (rows - 1) * gap) / rows);
     const boardW = 4 * cell + 3 * gap;
     const boardH = rows * cell + (rows - 1) * gap;
     const board = box(root, 'Board', 0, (GRID_TOP + GRID_BOTTOM) / 2, boardW, boardH);
@@ -105,7 +113,7 @@ export function buildExplore(root: Node, app: App) {
         const r = Math.floor(p / 4);
         const x = -boardW / 2 + cell / 2 + c * (cell + gap);
         const y = boardH / 2 - cell / 2 - r * (cell + gap);
-        sprite(board, 'ex_cell', x, y, cell * 1.055, cell * 1.055);
+        sprite(board, 'ui_cell', x, y, cell, cell);
     }
 
     // 拖出袋外松手的提示（在宝物之后建，保证压在最上层）
@@ -235,7 +243,9 @@ function buildDivider(root: Node, y: number) {
 
 function buildScene(root: Node, regionIndex: number) {
     const sf = vistaFrame(undefined, regionIndex);
-    const holder = box(root, 'Scene', 0, (620 + SCENE_BOTTOM) / 2, 720, 620 - SCENE_BOTTOM);
+    const sceneW = 720 - SCENE_INSET * 2;
+    const sceneH = SCENE_TOP - SCENE_BOTTOM;
+    const holder = box(root, 'Scene', 0, (SCENE_TOP + SCENE_BOTTOM) / 2, sceneW, sceneH);
     const mask = holder.addComponent(Mask);
     mask.type = Mask.Type.GRAPHICS_RECT;
 
@@ -243,9 +253,7 @@ function buildScene(root: Node, regionIndex: number) {
         // 按原图比例 cover 铺满（不拉伸）：短边对齐后居中裁掉多余
         const w0 = sf.originalSize.width || 720;
         const h0 = sf.originalSize.height || 400;
-        const bw = 720;
-        const bhh = 620 - SCENE_BOTTOM;
-        const k = Math.max(bw / w0, bhh / h0);
+        const k = Math.max(sceneW / w0, sceneH / h0);
         spriteOf(holder, sf, 0, 0, w0 * k, h0 * k);
     }
 
@@ -256,7 +264,7 @@ function buildScene(root: Node, regionIndex: number) {
     const sliceH = (top - bottom) / slices;
     for (let k = 0; k < slices; k++) {
         const a = Math.round(255 * Math.pow((k + 1) / slices, 1.75));
-        rect(root, 'Fade', 0, top - (k + 0.5) * sliceH, 720, sliceH + 1, P.paper, 0, Math.min(255, a));
+        rect(root, 'Fade', 0, top - (k + 0.5) * sliceH, sceneW, sliceH + 1, P.sheet, 0, Math.min(255, a));
     }
 
     sceneSparkles(root);
@@ -265,7 +273,7 @@ function buildScene(root: Node, regionIndex: number) {
 /** 近景里的几点灵光 */
 function sceneSparkles(root: Node) {
     const spots: number[][] = [
-        [-236, 520, 6], [-104, 452, 5], [58, 502, 6], [196, 424, 5], [262, 530, 5], [-12, 372, 4],
+        [-236, 465, 6], [-104, 400, 5], [58, 450, 6], [196, 375, 5], [262, 475, 5], [-12, 330, 4],
     ];
     spots.forEach(([x, y, r], i) => {
         const n = box(root, `Mote${i}`, x, y, r * 6, r * 6);
@@ -293,7 +301,7 @@ function sceneSparkles(root: Node) {
 function buildHud(root: Node, app: App) {
     const s = app.s;
     const t = s.t!;
-    const y = 562;
+    const y = HUD_Y;
 
     // 1) 历练天数木牌
     const plaque = box(root, 'DayPlaque', -250, y, 212, 88);
@@ -442,12 +450,28 @@ function buildPouches(root: Node, app: App) {
             if (ic) spriteOf(card, ic, -cw / 2 + (tiny ? 23 : 27), 0, tiny ? 42 : 48, tiny ? 42 : 48);
             const tx = ic ? cw / 2 - 7 : 0;
             const tw = ic ? cw - (tiny ? 52 : 58) : cw - 14;
-            label(card, `${QUALITIES[x.q]}·${ITEM_NAMES[x.id]}`, tx, 14, tiny ? 16 : 18, Q_INK[x.q],
+            const nm = ITEM_NAMES[x.id];
+            // 「品阶·名字」与「尺寸/卖/炼」都按卡片宽度自动降字号，避免折行压行
+            const head = `${QUALITIES[x.q]}·${nm}`;
+            label(card, head, tx, 14, fitFont(head, tw, tiny ? 16 : 18), Q_INK[x.q],
                 HorizontalTextAlignment.RIGHT, tw, true);
-            label(card, `${x.w}×${x.h} 卖${value(x)} 炼${power(x)}`, tx, -13, tiny ? 13 : 15, P.inkSoft,
+            const sub = `${x.w}×${x.h} 卖${value(x)} 炼${power(x)}`;
+            label(card, sub, tx, -13, fitFont(sub, tw, tiny ? 13 : 15), P.inkSoft,
                 HorizontalTextAlignment.RIGHT, tw);
         }
     });
+}
+
+/** 按可用宽度缩字号：中文按 1em、数字与符号按 0.56em 粗估 */
+function fitFont(text: string, maxW: number, base: number): number {
+    const widthAt = (fs: number) => {
+        let w = 0;
+        for (const ch of text) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? fs : fs * 0.56;
+        return w;
+    };
+    let fs = base;
+    while (fs > 10 && widthAt(fs) * 1.08 > maxW) fs--;
+    return fs;
 }
 
 // ---------------------------------------------------------------- 小按钮

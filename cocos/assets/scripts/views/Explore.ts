@@ -1,14 +1,15 @@
 /**
- * 地点探索（区域点开后的界面）：面板与格子都换成正式 UI 切图。
- * - 面板：`art/ui/ui_sheet`（纸面，铺满整屏）+ `art/ui/ui_banner`（顶部祥云横幅压在最上沿）
- * - 顶部：历练天数木牌 / 灵石玉牌 / 灵力进度胶囊（右端圆形「札」开寻仙手札）
- * - 上部：区域近景按原比例裁切铺满（不拉伸），底部渐隐进纸面
+ * 地点探索（区域点开后的界面）：面板与格子都换成正式 UI 切图，一律按原图比例摆放，不做纵向拉伸。
+ * - 面板 = 祥云横幅（`art/ui/ui_banner`，720×68 原比例）+ 纸面三段：上沿带横幅投影
+ *   （`ui_paper_top`）/ 中段横向剖面纵向延展（`ui_paper_mid`，左右描边不断）/ 底部云纹（`ui_paper_bot`）
+ * - 面板上沿落在设计坐标 y=142，横幅压在 y=142~210，祥云整朵可见，不再被屏幕边切掉
+ * - 上部：区域近景按原比例裁切铺满（不拉伸），底部渐隐进纸面，横幅压在近景下沿
  * - 中部：四只绣纹布袋（切图，= 原宝箱），头顶白签显示耗灵力 / 品名 / 已取
- * - 下部：乾坤袋 4×N 格（`art/ui/ui_cell`），拖放 / 旋转 / 拖出丢弃沿用原逻辑
+ * - 下部：乾坤袋 4×N 格（`art/ui/ui_cell`）；格子尺寸是唯一基准，宝物图标按原图比例等比装进占格区
  * - 底部：换点位 / 回洞府 双按钮（切图）
  *
- * 切图来源：`art/ui/*` 由 `美术原图/成品素材/UI` 两张效果图切出（横幅 2376×224、纸面 2162×1284、
- * 格子 1492²）；布袋 / 云纹分隔 / 按钮仍是 `art/explore/ex_*`。
+ * 切图来源：`美术原图/成品素材/UI` 两张效果图（面板 2420×1664、格子 2048×2048）；
+ * 布袋 / 按钮仍是 `art/explore/ex_*`。
  */
 
 import {
@@ -31,9 +32,9 @@ import { box, color, label, rect, sprite, spriteOf } from '../Ui';
 
 // ---------------------------------------------------------------- 版式与配色
 
-/** 纸色取自 UI 效果图的纸面，近景渐隐和切图底色都要跟它一致才不会露出方块边 */
+/** 纸色取自 UI 效果图的纸面，近景渐隐要和切图底色一致才不会露出接缝 */
 const P = {
-    sheet: '#eff5ea',
+    sheet: '#eef5e8',
     ink: '#3f4a42',
     inkSoft: '#6d7a70',
     inkFaint: '#8d9a90',
@@ -53,19 +54,25 @@ const Q_TINT = ['#eef1ea', '#e4f1e8', '#e5ecf6', '#ede5f5', '#f7ead9'];
 const POUCH_ART = ['ex_bag1', 'ex_bag2', 'ex_bag3', 'ex_bag4'];
 
 // 竖向版式（设计坐标：画布中心为 0，上正下负）
-const BANNER_H = 68;                  // 顶部祥云横幅高度（720 宽下的原比例）
-const SCENE_TOP = 621 - BANNER_H;     // 近景顶边 = 横幅下沿
-const SCENE_BOTTOM = 221;
-const SCENE_INSET = 7;                // 近景左右让出纸面的描边
-const HUD_Y = 504;
-const POUCH_Y = 232;
+const SCREEN_TOP = 621;
+const SCREEN_BOTTOM = -621;
+const BANNER_H = 68;                  // 720 宽下的原比例高度（2376×224 → 720×68）
+const PANEL_TOP = 210;                // 面板上沿 = 横幅上沿（祥云整朵都在屏内）
+const PAPER_TOP = PANEL_TOP - BANNER_H; // 142，纸面上沿
+const PAPER_TOP_H = 44 * (720 / 2160); // 纸面上沿（含横幅投影）原比例高度 ≈14.7
+const PAPER_BOT_H = 316 * (720 / 2160); // 纸面底部云纹原比例高度 ≈105.3
+const SCENE_TOP = SCREEN_TOP;
+const SCENE_BOTTOM = PAPER_TOP;       // 近景压到纸面上沿，横幅盖在近景下沿上
+const SCENE_INSET = 0;
+const HUD_Y = 560;
+const POUCH_Y = 300;
 const POUCH_H = 170;
-const DIVIDER_Y = 142;
 const HEAD1_Y = 100;
-const HEAD2_Y = 66;
-const GRID_TOP = 38;
-const GRID_BOTTOM = -500;
-const BTN_Y = -545;
+const HEAD2_Y = 64;
+const GRID_TOP = 30;
+const GRID_BOTTOM = -497;
+const BTN_Y = -556;
+const BTN_H = 80;
 
 // ---------------------------------------------------------------- 主界面
 
@@ -76,12 +83,17 @@ export function buildExplore(root: Node, app: App) {
     const rows = s.rows;
     const room = t.rooms[i];
 
-    // 面板：纸面铺满 + 顶部祥云横幅压在最上沿（正式 UI 切图，替换原来的平涂纸色）
-    sprite(root, 'ui_sheet', 0, 0, 720, 1242);
-    sprite(root, 'ui_banner', 0, 621 - BANNER_H / 2, 720, BANNER_H);
+    // 面板：纸面三段拼接（上沿带横幅投影 / 中段延展 / 底部云纹），全部原图比例，不做纵向拉伸
+    sprite(root, 'ui_paper_top', 0, PAPER_TOP - PAPER_TOP_H / 2, 720, PAPER_TOP_H);
+    sprite(root, 'ui_paper_bot', 0, SCREEN_BOTTOM + PAPER_BOT_H / 2, 720, PAPER_BOT_H);
+    const midTop = PAPER_TOP - PAPER_TOP_H;
+    const midBot = SCREEN_BOTTOM + PAPER_BOT_H;
+    sprite(root, 'ui_paper_mid', 0, (midTop + midBot) / 2, 720, midTop - midBot);
+
     buildScene(root, i);
+    // 祥云横幅：上沿贴纸面上沿（y=142），整朵祥云都在屏内；画在近景之后，云压在图上
+    sprite(root, 'ui_banner', 0, PAPER_TOP + BANNER_H / 2, 720, BANNER_H);
     buildHud(root, app);
-    buildDivider(root, DIVIDER_Y);
     buildPouches(root, app);
 
     // 乾坤袋抬头：标题 + 容量在上一行，地点摘要与动作（整理 / 旋转·放回）在下一行
@@ -100,12 +112,12 @@ export function buildExplore(root: Node, app: App) {
         paperButton(root, 280, HEAD2_Y, 104, 40, '整理', () => app.doSort(), { size: 20 });
     }
 
-    // 格子盘：格子用正式 UI 切图 ui_cell（148 宽的纸牌，整块铺满格子）
+    // 格子盘：一格 = 底图里的一个背包格（`ui_cell` 原比例），其余图元都按这一格换算
     const gap = 12;
-    const cell = Math.min(120, (GRID_TOP - GRID_BOTTOM - (rows - 1) * gap) / rows);
+    const cell = Math.min(122, (GRID_TOP - GRID_BOTTOM - (rows - 1) * gap) / rows);
     const boardW = 4 * cell + 3 * gap;
     const boardH = rows * cell + (rows - 1) * gap;
-    const board = box(root, 'Board', 0, (GRID_TOP + GRID_BOTTOM) / 2, boardW, boardH);
+    const board = box(root, 'Board', 0, GRID_TOP - boardH / 2, boardW, boardH);
     const boardUI = board.getComponent(UITransform)!;
 
     for (let p = 0; p < 4 * rows; p++) {
@@ -126,27 +138,41 @@ export function buildExplore(root: Node, app: App) {
         const p = item.p ?? 0;
         const col = p % 4;
         const row = Math.floor(p / 4);
-        const w = item.w * cell + (item.w - 1) * gap;
-        const h = item.h * cell + (item.h - 1) * gap;
-        const x = -boardW / 2 + w / 2 + col * (cell + gap);
-        const y = boardH / 2 - h / 2 - row * (cell + gap);
+        // fw/fh：这件宝物占的整片区域（含跨格之间的缝）
+        const fw = item.w * cell + (item.w - 1) * gap;
+        const fh = item.h * cell + (item.h - 1) * gap;
+        const x = -boardW / 2 + fw / 2 + col * (cell + gap);
+        const y = boardH / 2 - fh / 2 - row * (cell + gap);
         const chosen = app.selected === idx;
-        const b = rect(board, `Block${idx}`, x, y, w, h, '#fbfaf1', 9, 255,
-            chosen ? P.gold : Q_INK[item.q], chosen ? 4 : 2);
-        rect(b, 'Tint', 0, 0, w - 5, h - 5, Q_TINT[item.q], 8, 225, null, 0);
+        // 占格层：只在每个格子内部补一层淡品色，格子本身的描边框保留
+        const b = rect(board, `Block${idx}`, x, y, fw, fh, '#ffffff', cell * 0.12,
+            chosen ? 16 : 0, chosen ? P.gold : null, 3);
+        for (let dr = 0; dr < item.h; dr++) {
+            for (let dc = 0; dc < item.w; dc++) {
+                rect(b, 'Tint',
+                    -fw / 2 + cell / 2 + dc * (cell + gap),
+                    fh / 2 - cell / 2 - dr * (cell + gap),
+                    cell * 0.82, cell * 0.82, Q_TINT[item.q], cell * 0.12, 120);
+            }
+        }
+        // 图标：按原图比例等比装进占格区（内缩到格子框以内，不压格子描边）
+        const pad = cell * 0.14;
         const ic = itemIcon(item.id);
         if (ic) {
-            const d = Math.min(w, h) * 0.82;
-            spriteOf(b, ic, 0, h > cell * 1.4 ? 8 : 3, d, d);
+            const w0 = ic.originalSize.width || 1;
+            const h0 = ic.originalSize.height || 1;
+            const k = Math.min((fw - pad * 2) / w0, (fh - pad * 2) / h0);
+            spriteOf(b, ic, 0, cell * 0.03, w0 * k, h0 * k);
         }
-        const small = w < cell * 1.4 && h < cell * 1.4;
-        if (small) {
-            rect(b, 'Strip', 0, -h / 2 + 14, w - 12, 26, '#fdfbf2', 8, 232, null, 0);
-            label(b, `${QUALITIES[item.q]}·${area(item)}`, 0, -h / 2 + 14, 19, Q_INK[item.q]);
-        } else {
-            label(b, `${QUALITIES[item.q]}·${area(item)}`, w / 2 - 8, -h / 2 + 15, 18,
-                Q_INK[item.q], HorizontalTextAlignment.RIGHT, w - 14);
-        }
+        // 品阶·占格数：右下角小签（半透明纸底 + 品色字），压在图上也能看清
+        const tagText = `${QUALITIES[item.q]}·${area(item)}`;
+        const fs = Math.max(12, cell * 0.14);
+        const tagW = textW(tagText, fs) + fs * 0.8;
+        const tagH = fs * 1.56;
+        const tagX = fw / 2 - tagW / 2 - cell * 0.06;
+        const tagY = -fh / 2 + tagH / 2 + cell * 0.06;
+        rect(b, 'Tag', tagX, tagY, tagW, tagH, '#fffdf6', tagH / 2, 208);
+        label(b, tagText, tagX, tagY, fs, Q_INK[item.q], HorizontalTextAlignment.CENTER, 0);
 
         // ---- 拖动：袋内拖动=换位置，拖出乾坤袋外松手=丢弃
         let dragging = false;
@@ -207,13 +233,14 @@ export function buildExplore(root: Node, app: App) {
         if (app.selected >= 0) app.moveTo(p, app.selected);
     });
 
-    // 底部双按钮（效果图切图，字已在图上；按原图比例缩放）
-    const bh = 86;
+    // 底部双按钮（效果图切图，字已在图上；按原图比例缩放，两个按钮整体居中）
+    const bh = BTN_H;
     const moveW = (bh * 430) / 166;
     const homeW = (bh * 812) / 166;
     const gapB = 12;
-    const leftX = -360 + moveW / 2 + 6;
-    const rightX = leftX + moveW / 2 + gapB + homeW / 2;
+    const totalW = moveW + gapB + homeW;
+    const leftX = -totalW / 2 + moveW / 2;
+    const rightX = totalW / 2 - homeW / 2;
     bottomButton(root, 'ex_btn_move', leftX, BTN_Y, moveW, bh, () => {
         t.inside = false;
         app.show('');
@@ -234,11 +261,6 @@ function bottomButton(root: Node, key: string, x: number, y: number, w: number, 
     });
 }
 
-/** 云纹分隔（效果图切图，宽 720） */
-function buildDivider(root: Node, y: number) {
-    sprite(root, 'ex_divider', 0, y, 720, (720 * 104) / 1344);
-}
-
 // ---------------------------------------------------------------- 近景
 
 function buildScene(root: Node, regionIndex: number) {
@@ -257,9 +279,9 @@ function buildScene(root: Node, regionIndex: number) {
         spriteOf(holder, sf, 0, 0, w0 * k, h0 * k);
     }
 
-    // 底部渐隐进纸面
+    // 底部渐隐进纸面（只渐隐到纸面上沿，不盖住纸面上沿的投影）
     const top = SCENE_BOTTOM + 96;
-    const bottom = SCENE_BOTTOM - 14;
+    const bottom = SCENE_BOTTOM + 1;
     const slices = 28;
     const sliceH = (top - bottom) / slices;
     for (let k = 0; k < slices; k++) {
@@ -462,15 +484,17 @@ function buildPouches(root: Node, app: App) {
     });
 }
 
+/** 粗估一行文字的宽度：中文按 1em、数字与符号按 0.58em */
+function textW(text: string, fontSize: number): number {
+    let w = 0;
+    for (const ch of text) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? fontSize : fontSize * 0.58;
+    return w;
+}
+
 /** 按可用宽度缩字号：中文按 1em、数字与符号按 0.56em 粗估 */
 function fitFont(text: string, maxW: number, base: number): number {
-    const widthAt = (fs: number) => {
-        let w = 0;
-        for (const ch of text) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? fs : fs * 0.56;
-        return w;
-    };
     let fs = base;
-    while (fs > 10 && widthAt(fs) * 1.08 > maxW) fs--;
+    while (fs > 10 && textW(text, fs) * 1.08 > maxW) fs--;
     return fs;
 }
 

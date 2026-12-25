@@ -74,7 +74,7 @@
 | `scripts/App.ts` | 全部游戏动作（入谷/开箱/拾取/摆放/卖炼/修炼/渡劫/存档） |
 | `scripts/views/Hall.ts` | 洞府：头像、修为卷轴、侧栏六钮、功法阁、进入秘境 |
 | `scripts/views/Map.ts` | 世界地图：探索底图 + 13 枚竖排玉牌 + 地标热区 + 点击金光特效 |
-| `scripts/views/Explore.ts` | 地点探索：近景、宝箱排、乾坤袋网格（拖放/旋转） |
+| `scripts/views/Explore.ts` | 地点探索：宣纸底 + 近景水墨山景 + 四只布袋（开袋见宝）+ 乾坤袋网格（拖放/旋转） |
 | `scripts/views/Modals.ts` | 弹窗：灵狼、雷劫、理宝、手札、图鉴、乾坤袋、功法页 |
 | `resources/art/**` | 美术：`items/medals/scenes` 来自 08；`menu/**`、`fx/**` 来自 07；`chip_*/scroll_qi/plaque_btn` 由 07 图抹字后生成 |
 
@@ -103,7 +103,8 @@
 | 六个入口 | 07 的深蓝半透明胶囊（签到/悬赏/图鉴/乾坤袋/修行/手札），图标沿用 08 的勋章图 |
 | 进入秘境 | `plaque_btn`（07 的开始游戏玉牌，抹掉原字） |
 | 功法阁 | `menu_gongfa_header` 条 + 四张 `menu_skill_*` 卡（法术卡图**保持原样未改**，价格与重数用同色小标签覆盖原画上的数字） |
-| 地图/探索/弹窗 | 08 的逻辑与美术，配色统一改成 07 的深蓝 `#12202a` + 青描边 `#68c4f0` + 浅青字 `#d6f4ff` |
+| 地图/弹窗 | 08 的逻辑与美术，配色统一改成 07 的深蓝 `#12202a` + 青描边 `#68c4f0` + 浅青字 `#d6f4ff` |
+| 探索页 | 独立一套「宣纸 + 布袋」版式：纸色 `#ecf1eb`、墨字 `#3f4a42`；**布袋 / 格子 / 云纹分隔 / 底部双按钮都是用户效果图的切图**（`resources/art/explore/ex_*`，脚本见 `_temp/scratch/cut_bags.py`、`export_art.py`），顶栏胶囊与近景仍为代码绘制 + 分区近景 |
 | 氛围 | `fx/petal_01..04` 八片花瓣循环飘落（07 AmbientFx 的轻量版，用 tween 实现） |
 
 调色板集中在 `scripts/Data.ts` 的 `C`，改一处全局生效。
@@ -111,16 +112,17 @@
 ## 验收截图（构建版实测）
 
 `docs/shots/` 里是 release 构建后用 Playwright 驱动本机 Chrome（swiftshader 软渲染）截的真实画面，
-`[Art] 已加载 72/72 张贴图`、`[Qixia] 启动完成`，控制台除 favicon 404 外无报错。
+`[Art] 已加载 92/92 张贴图`、`[Qixia] 启动完成`，控制台除 favicon 404 外无报错。
 
 | 图 | 界面 |
 | --- | --- |
 | `docs/shots/01-hall.png` | 洞府：水墨山水底图、浮岛打坐、修为卷轴、双货币玉牌、六入口、进入秘境玉牌、功法阁四卡（法术卡图未改） |
 | `docs/shots/02-map.png` | 世界地图：深色日条 + 水墨地图 + 13 枚竖排玉牌热区 |
 | `docs/shots/07-map-hover.png` | 鼠标划过地标的实机反馈：区域边缘浮起一圈淡金微光描边（只亮边、不铺满） |
-| `docs/shots/03-explore.png` | 地点探索：宝匣 + 乾坤袋网格 + 换点位 / 回洞府 |
-| `docs/shots/04-open.png` | 开箱结果：品质名 + 宝物图标 + 尺寸/售价/灵气 |
-| `docs/shots/05-loot.png` | 拾取后：宝箱转「已取」，宝物进乾坤袋并高亮选中格 |
+| `docs/shots/03-explore.png` | 地点探索（进页初始）：宣纸底、水墨近景、四只未开布袋挂「灵力 6/8/10/12」白签、乾坤袋 4×4 · 0/16 格、换点位 / 回洞府 |
+| `docs/shots/04-open.png` | 点开一只布袋：袋口张开、宝物裁进袋腹，上方浮出牌卡「品质·品名 / w×h 卖X 炼Y」，抬头容量同步 0/16 |
+| `docs/shots/05-loot.png` | 拾取后：该袋压暗转「已取」，宝物进乾坤袋占格（品质墨色描边 + 左下角「品质·占地格数」） |
+| `docs/shots/06-explore-24.png` | 乾坤袋扩到 6 行上限：抬头 `4×6 · 0/24 格`，24 个格子随行数自动缩放仍不压底部按钮 |
 
 > 复现方法：`py -m http.server 8124`（CWD 指向 `build/web-mobile`）后跑截图脚本，
 > 注意窗口必须可见，被遮挡时 Chrome 会暂停 `requestAnimationFrame`，Cocos 页面会全黑。

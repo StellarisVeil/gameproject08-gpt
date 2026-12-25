@@ -57,6 +57,15 @@ const PATHS: string[] = [
     // 新版探索地图与 13 枚竖排玉牌切图
     'art/map/explore_map_bg',
     ...Array.from({ length: 13 }, (_, i) => `art/map/plaque_${i}`),
+    // 探索页（区域点开后的界面）—— 按用户效果图切的布袋 / 格子 / 云纹 / 按钮
+    'art/explore/ex_bag1',
+    'art/explore/ex_bag2',
+    'art/explore/ex_bag3',
+    'art/explore/ex_bag4',
+    'art/explore/ex_cell',
+    'art/explore/ex_divider',
+    'art/explore/ex_btn_move',
+    'art/explore/ex_btn_home',
 ];
 
 export function preload(): Promise<void> {

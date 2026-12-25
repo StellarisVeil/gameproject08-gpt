@@ -1,10 +1,12 @@
 /**
- * 地点探索（区域点开后的界面）：按效果图重做成「宣纸 + 布袋 + 乾坤袋」版式。
+ * 地点探索（区域点开后的界面）：直接用用户给的效果图切图还原「宣纸 + 布袋 + 乾坤袋」。
  * - 顶部：历练天数木牌 / 灵石玉牌 / 灵力进度胶囊（右端圆形「札」开寻仙手札）
- * - 上部：区域近景按原比例裁切铺满（不拉伸），底部渐隐进宣纸
- * - 中部：布袋（= 原宝箱），横跨近景与纸面，头顶白签显示耗灵力 / 品名 / 已取
- * - 下部：乾坤袋 4×N 格（N = s.rows，4 起、最多 6），拖放 / 旋转 / 拖出丢弃沿用原逻辑
- * - 底部：换点位 / 回洞府 双按钮（纸面双描边）
+ * - 上部：区域近景按原比例裁切铺满（不拉伸），底部渐隐进纸面
+ * - 中部：四只绣纹布袋（切图，= 原宝箱），头顶白签显示耗灵力 / 品名 / 已取
+ * - 下部：乾坤袋 4×N 格（格子也是切图），拖放 / 旋转 / 拖出丢弃沿用原逻辑
+ * - 底部：换点位 / 回洞府 双按钮（切图）
+ *
+ * 切图来源：`art/explore/ex_*`，由效果图（1344×2990）抠出，纸色统一 #ecf1eb。
  */
 
 import {
@@ -19,7 +21,7 @@ import {
     Vec3,
 } from 'cc';
 import type { App } from '../App';
-import { itemIcon, vistaFrame } from '../Art';
+import { frame, itemIcon, vistaFrame } from '../Art';
 import { ITEM_NAMES, QUALITIES, REGIONS } from '../Data';
 import type { Room } from '../Types';
 import { area, power, sum, value } from '../Types';
@@ -27,47 +29,37 @@ import { box, color, label, rect, sprite, spriteOf } from '../Ui';
 
 // ---------------------------------------------------------------- 版式与配色
 
-/** 宣纸 / 墨字 / 描边 */
+/** 纸色取自效果图，格子/分隔/按钮切图的底就是它，必须一致才不会露出方块边 */
 const P = {
-    paper: '#eef0e4',
-    slot: '#f8f8ef',
-    slotInner: '#e2e7d3',
-    slotLine: '#c9d0ba',
-    ink: '#2f4a45',
-    inkSoft: '#6b7c70',
-    inkFaint: '#8d9b8f',
+    paper: '#ecf1eb',
+    ink: '#3f4a42',
+    inkSoft: '#6d7a70',
+    inkFaint: '#8d9a90',
     gold: '#d99a2b',
-    edge: '#c8d0c0',
-    btnFill: '#f8f4e3',
-    btnEdge: '#93a076',
-    btnInner: '#dcd8b7',
-    track: '#dde3cf',
-    bar: '#5fbb8d',
+    edge: '#c3cbbd',
+    track: '#dde5dd',
+    bar: '#84b79b',
+    pill: '#fdfefb',
+    pillEdge: '#b9c2b5',
 };
 
-/** 品质在宣纸上的墨色与淡底（替代原来深色底 + 亮描边那套） */
+/** 品质墨色与淡底 */
 const Q_INK = ['#8b978d', '#3d9468', '#3d74ae', '#7a4fa0', '#b97325'];
-const Q_TINT = ['#eceee7', '#e2efe6', '#e3eaf4', '#ebe3f3', '#f5e8d8'];
+const Q_TINT = ['#eef1ea', '#e4f1e8', '#e5ecf6', '#ede5f5', '#f7ead9'];
 
-/** 四只布袋的布色：青 / 靛 / 朱 / 碧 */
-const POUCH: string[][] = [
-    ['#2f6a76', '#1b444f'],
-    ['#3f4770', '#272d4d'],
-    ['#9a3a2f', '#68231b'],
-    ['#2f6b53', '#1b4433'],
-];
-const POUCH_TAG = ['一', '二', '三', '四', '五', '六'];
+/** 四只布袋贴图（效果图切的青 / 靛 / 朱 / 碧） */
+const POUCH_ART = ['ex_bag1', 'ex_bag2', 'ex_bag3', 'ex_bag4'];
 
 // 竖向版式（设计坐标：画布中心为 0，上正下负）
 const SCENE_BOTTOM = 221;
-const POUCH_Y = 236;
-const DIVIDER_Y = 140;
+const POUCH_Y = 232;
+const POUCH_H = 170;
+const DIVIDER_Y = 142;
 const HEAD1_Y = 100;
 const HEAD2_Y = 66;
 const GRID_TOP = 38;
-const GRID_BOTTOM = -494;
-const BTN_Y = -566;
-const COL_GAP = 12;
+const GRID_BOTTOM = -492;
+const BTN_Y = -528;
 
 // ---------------------------------------------------------------- 主界面
 
@@ -81,8 +73,8 @@ export function buildExplore(root: Node, app: App) {
     rect(root, 'Paper', 0, 0, 720, 1242, P.paper);
     buildScene(root, i);
     buildHud(root, app);
+    buildDivider(root, DIVIDER_Y);
     buildPouches(root, app);
-    cloudDivider(root, DIVIDER_Y);
 
     // 乾坤袋抬头：标题 + 容量在上一行，地点摘要与动作（整理 / 旋转·放回）在下一行
     const sel = t.bag[app.selected];
@@ -91,7 +83,7 @@ export function buildExplore(root: Node, app: App) {
         332, HEAD1_Y, 23, P.inkSoft, HorizontalTextAlignment.RIGHT, 240);
     label(root, sel
         ? `${ITEM_NAMES[sel.id]} · 点空格移动`
-        : `${REGIONS[i].name} · 剩余 ${room.filter((r) => r.x).length} 袋 · 今日已开 ${t.opened} 箱`,
+        : `${REGIONS[i].name} · 剩余 ${room.filter((r) => r.x).length} 袋 · 今日已开 ${t.opened} 袋`,
         -332, HEAD2_Y, 20, P.inkFaint, HorizontalTextAlignment.LEFT, 400);
     if (sel) {
         paperButton(root, 198, HEAD2_Y, 84, 40, '旋转', () => app.rotate(), { size: 20 });
@@ -100,20 +92,20 @@ export function buildExplore(root: Node, app: App) {
         paperButton(root, 280, HEAD2_Y, 104, 40, '整理', () => app.doSort(), { size: 20 });
     }
 
-    // 格子盘
-    const cell = Math.min(104, (GRID_TOP - GRID_BOTTOM - (rows - 1) * COL_GAP) / rows);
-    const boardW = 4 * cell + 3 * COL_GAP;
-    const boardH = rows * cell + (rows - 1) * COL_GAP;
+    // 格子盘：格子用效果图切的 ex_cell（切图自带 4px 纸边，按 156/148 放大补偿）
+    const gap = 12;
+    const cell = Math.min(104, (GRID_TOP - GRID_BOTTOM - (rows - 1) * gap) / rows);
+    const boardW = 4 * cell + 3 * gap;
+    const boardH = rows * cell + (rows - 1) * gap;
     const board = box(root, 'Board', 0, (GRID_TOP + GRID_BOTTOM) / 2, boardW, boardH);
     const boardUI = board.getComponent(UITransform)!;
 
     for (let p = 0; p < 4 * rows; p++) {
         const c = p % 4;
         const r = Math.floor(p / 4);
-        const x = -boardW / 2 + cell / 2 + c * (cell + COL_GAP);
-        const y = boardH / 2 - cell / 2 - r * (cell + COL_GAP);
-        const cn = rect(board, `Cell${p}`, x, y, cell, cell, P.slot, 10, 255, P.slotLine, 1.8);
-        rect(cn, 'In', 0, 0, cell - 10, cell - 10, P.slotInner, 7, 105, null, 0);
+        const x = -boardW / 2 + cell / 2 + c * (cell + gap);
+        const y = boardH / 2 - cell / 2 - r * (cell + gap);
+        sprite(board, 'ex_cell', x, y, cell * 1.055, cell * 1.055);
     }
 
     // 拖出袋外松手的提示（在宝物之后建，保证压在最上层）
@@ -126,10 +118,10 @@ export function buildExplore(root: Node, app: App) {
         const p = item.p ?? 0;
         const col = p % 4;
         const row = Math.floor(p / 4);
-        const w = item.w * cell + (item.w - 1) * COL_GAP;
-        const h = item.h * cell + (item.h - 1) * COL_GAP;
-        const x = -boardW / 2 + w / 2 + col * (cell + COL_GAP);
-        const y = boardH / 2 - h / 2 - row * (cell + COL_GAP);
+        const w = item.w * cell + (item.w - 1) * gap;
+        const h = item.h * cell + (item.h - 1) * gap;
+        const x = -boardW / 2 + w / 2 + col * (cell + gap);
+        const y = boardH / 2 - h / 2 - row * (cell + gap);
         const chosen = app.selected === idx;
         const b = rect(board, `Block${idx}`, x, y, w, h, '#fbfaf1', 9, 255,
             chosen ? P.gold : Q_INK[item.q], chosen ? 4 : 2);
@@ -178,64 +170,86 @@ export function buildExplore(root: Node, app: App) {
                 app.dropAt(idx);
                 return;
             }
-            const c = Math.min(3, Math.max(0, Math.floor((local.x + boardW / 2) / (cell + COL_GAP))));
-            const r = Math.min(rows - 1, Math.max(0, Math.floor((boardH / 2 - local.y) / (cell + COL_GAP))));
+            const c = Math.min(3, Math.max(0, Math.floor((local.x + boardW / 2) / (cell + gap))));
+            const r = Math.min(rows - 1, Math.max(0, Math.floor((boardH / 2 - local.y) / (cell + gap))));
             app.moveTo(r * 4 + c, idx);
-        });
-        b.on(Node.EventType.TOUCH_CANCEL, () => {
-            hintNode.active = false;
-            app.render();
         });
     });
 
+    // 空格点击放回 / 放置
     board.on(Node.EventType.TOUCH_END, (e: EventTouch) => {
         const ui = e.getUILocation();
         const local = boardUI.convertToNodeSpaceAR(new Vec3(ui.x, ui.y, 0));
-        const c = Math.floor((local.x + boardW / 2) / (cell + COL_GAP));
-        const r = Math.floor((boardH / 2 - local.y) / (cell + COL_GAP));
-        if (c < 0 || c > 3 || r < 0 || r >= rows) return;
-        const p = r * 4 + c;
+        const c = Math.floor((local.x + boardW / 2) / (cell + gap));
+        const rr = Math.floor((boardH / 2 - local.y) / (cell + gap));
+        if (c < 0 || c > 3 || rr < 0 || rr >= rows) return;
+        e.propagationStopped = true;
+        const p = rr * 4 + c;
         const hit = t.bag.findIndex((it) => {
-            const bp = it.p ?? 0;
-            const bc = bp % 4;
-            const br = Math.floor(bp / 4);
-            return c >= bc && c < bc + it.w && r >= br && r < br + it.h;
+            const pp = it.p ?? 0;
+            const cc = pp % 4;
+            const r0 = Math.floor(pp / 4);
+            return c >= cc && c < cc + it.w && rr >= r0 && rr < r0 + it.h;
         });
         if (hit >= 0) {
             app.selected = app.selected === hit ? -1 : hit;
             app.render();
-        } else if (app.selected >= 0) {
-            app.moveTo(p);
+            return;
         }
+        if (app.selected >= 0) app.moveTo(p, app.selected);
     });
 
-    // 底部双按钮
-    paperButton(root, -176, BTN_Y, 322, 86, '换点位', () => {
+    // 底部双按钮（效果图切图，字已在图上；按原图比例缩放）
+    const bh = 86;
+    const moveW = (bh * 430) / 166;
+    const homeW = (bh * 812) / 166;
+    const gapB = 12;
+    const leftX = -360 + moveW / 2 + 6;
+    const rightX = leftX + moveW / 2 + gapB + homeW / 2;
+    bottomButton(root, 'ex_btn_move', leftX, BTN_Y, moveW, bh, () => {
         t.inside = false;
         app.show('');
-    }, { icon: swapIcon, textDX: 20 });
-    paperButton(root, 176, BTN_Y, 322, 86, '回洞府', () => app.leave(), { icon: homeIcon, textDX: 20 });
+    });
+    bottomButton(root, 'ex_btn_home', rightX, BTN_Y, homeW, bh, () => app.leave());
+}
+
+function bottomButton(root: Node, key: string, x: number, y: number, w: number, h: number,
+    onClick: () => void) {
+    const n = box(root, `Btn_${key}`, x, y, w, h);
+    spriteOf(n, frame(key), 0, 0, w, h);
+    n.on(Node.EventType.TOUCH_START, () => n.setScale(0.97, 0.97, 1));
+    n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+    n.on(Node.EventType.TOUCH_END, (e: EventTouch) => {
+        n.setScale(1, 1, 1);
+        e.propagationStopped = true;
+        onClick();
+    });
+}
+
+/** 云纹分隔（效果图切图，宽 720） */
+function buildDivider(root: Node, y: number) {
+    sprite(root, 'ex_divider', 0, y, 720, (720 * 104) / 1344);
 }
 
 // ---------------------------------------------------------------- 近景
 
-function buildScene(root: Node, region: number) {
-    const reg = REGIONS[region];
-    const f = vistaFrame(reg.tile, region);
-    const h = 621 - SCENE_BOTTOM;
-    const holder = box(root, 'Scene', 0, (621 + SCENE_BOTTOM) / 2, 720, h);
+function buildScene(root: Node, regionIndex: number) {
+    const sf = vistaFrame(undefined, regionIndex);
+    const holder = box(root, 'Scene', 0, (620 + SCENE_BOTTOM) / 2, 720, 620 - SCENE_BOTTOM);
     const mask = holder.addComponent(Mask);
     mask.type = Mask.Type.GRAPHICS_RECT;
 
-    if (f) {
-        // 原图比例按「铺满」裁切，不在竖直方向拉变形
-        const sw = f.originalSize.width || 540;
-        const sh = f.originalSize.height || 194;
-        const k = Math.max(720 / sw, h / sh);
-        spriteOf(holder, f, 0, 0, sw * k, sh * k);
+    if (sf) {
+        // 按原图比例 cover 铺满（不拉伸）：短边对齐后居中裁掉多余
+        const w0 = sf.originalSize.width || 720;
+        const h0 = sf.originalSize.height || 400;
+        const bw = 720;
+        const bhh = 620 - SCENE_BOTTOM;
+        const k = Math.max(bw / w0, bhh / h0);
+        spriteOf(holder, sf, 0, 0, w0 * k, h0 * k);
     }
 
-    // 底部渐隐进宣纸
+    // 底部渐隐进纸面
     const top = SCENE_BOTTOM + 96;
     const bottom = SCENE_BOTTOM - 14;
     const slices = 28;
@@ -248,7 +262,7 @@ function buildScene(root: Node, region: number) {
     sceneSparkles(root);
 }
 
-/** 近景里的几点灵光（对应效果图上闪烁的青色光点） */
+/** 近景里的几点灵光 */
 function sceneSparkles(root: Node) {
     const spots: number[][] = [
         [-236, 520, 6], [-104, 452, 5], [58, 502, 6], [196, 424, 5], [262, 530, 5], [-12, 372, 4],
@@ -282,35 +296,35 @@ function buildHud(root: Node, app: App) {
     const y = 562;
 
     // 1) 历练天数木牌
-    const plaque = box(root, 'DayPlaque', -250, y, 208, 84);
+    const plaque = box(root, 'DayPlaque', -250, y, 212, 88);
     const pg = plaque.addComponent(Graphics);
-    pg.fillColor = color('#4b5949', 30);
-    pg.roundRect(-100, -41, 200, 74, 22);
+    pg.fillColor = color('#4b5949', 26);
+    pg.roundRect(-102, -41, 204, 78, 22);
     pg.fill();
-    pg.fillColor = color('#e8dab3', 250);
-    pg.roundRect(-100, -37, 200, 74, 22);
+    pg.fillColor = color('#f6eed9', 252);
+    pg.roundRect(-102, -37, 204, 78, 22);
     pg.fill();
-    pg.strokeColor = color('#b7a578', 235);
-    pg.lineWidth = 2;
-    pg.roundRect(-100, -37, 200, 74, 22);
+    pg.strokeColor = color('#cbb98f', 240);
+    pg.lineWidth = 2.2;
+    pg.roundRect(-102, -37, 204, 78, 22);
     pg.stroke();
-    sunIcon(plaque, -72, 0);
-    label(plaque, '历练', 12, 13, 17, '#7c6c45');
-    label(plaque, `${s.date} 天`, 12, -12, 27, '#3f4a38', HorizontalTextAlignment.CENTER, 0, true);
+    sunIcon(plaque, -74, 0);
+    label(plaque, '历练', 14, 14, 17, '#867150');
+    label(plaque, `${s.date} 天`, 14, -13, 27, P.ink, HorizontalTextAlignment.CENTER, 0, true);
 
     // 2) 灵石玉牌
-    const stone = softPill(root, 'StonePill', -54, y, 176, 74);
+    const stone = capsule(root, 'StonePill', -54, y, 176, 76);
     sprite(stone, 'icon_stone', -60, 0, 38, 44);
-    label(stone, '灵石', 20, 11, 17, P.inkSoft);
-    label(stone, `${s.gold}`, 20, -12, 26, P.ink, HorizontalTextAlignment.CENTER, 0, true);
+    label(stone, '灵石', 22, 12, 17, P.inkSoft);
+    label(stone, `${s.gold}`, 22, -13, 26, P.ink, HorizontalTextAlignment.CENTER, 0, true);
 
-    // 3) 灵力胶囊（进度 + 右侧圆形「札」）
-    const pill = softPill(root, 'EnergyPill', 196, y, 306, 74);
+    // 3) 灵力胶囊（进度 + 右端圆形「札」）
+    const pill = capsule(root, 'EnergyPill', 196, y, 306, 76);
     boltIcon(pill, -122, 4);
-    label(pill, `灵力 ${t.energy}/60`, -10, 11, 23, P.ink, HorizontalTextAlignment.CENTER, 160, true);
-    const bw = 158;
-    const bh = 12;
-    const track = rect(pill, 'Track', -10, -15, bw, bh, P.track, bh / 2, 255, null, 0);
+    label(pill, `灵力 ${t.energy}/60`, -12, 13, 22, P.ink, HorizontalTextAlignment.CENTER, 160, true);
+    const bw = 156;
+    const bh = 11;
+    const track = rect(pill, 'Track', -12, -16, bw, bh, P.track, bh / 2, 255, null, 0);
     const ratio = Math.max(0, Math.min(1, t.energy / 60));
     if (ratio > 0.01) {
         const fw = bw * ratio;
@@ -318,10 +332,10 @@ function buildHud(root: Node, app: App) {
     }
     const help = box(pill, 'Help', 128, 0, 56, 56);
     const hg = help.addComponent(Graphics);
-    hg.fillColor = color('#e9f0de', 252);
+    hg.fillColor = color('#eaf1e6', 252);
     hg.circle(0, 0, 24);
     hg.fill();
-    hg.strokeColor = color('#8aa37f', 235);
+    hg.strokeColor = color('#7f9a86', 235);
     hg.lineWidth = 1.8;
     hg.circle(0, 0, 24);
     hg.stroke();
@@ -332,16 +346,16 @@ function buildHud(root: Node, app: App) {
     });
 }
 
-function softPill(parent: Node, name: string, cx: number, cy: number, w: number, h: number): Node {
+function capsule(parent: Node, name: string, cx: number, cy: number, w: number, h: number): Node {
     const n = box(parent, name, cx, cy, w + 10, h + 14);
     const g = n.addComponent(Graphics);
-    g.fillColor = color('#4b5949', 26);
+    g.fillColor = color('#5a6a58', 22);
     g.roundRect(-w / 2, -h / 2 - 5, w, h, h / 2);
     g.fill();
-    g.fillColor = color('#ffffff', 244);
+    g.fillColor = color(P.pill, 250);
     g.roundRect(-w / 2, -h / 2, w, h, h / 2);
     g.fill();
-    g.strokeColor = color(P.edge, 220);
+    g.strokeColor = color(P.pillEdge, 230);
     g.lineWidth = 1.6;
     g.roundRect(-w / 2, -h / 2, w, h, h / 2);
     g.stroke();
@@ -378,7 +392,7 @@ function boltIcon(parent: Node, x: number, y: number) {
     g.fill();
 }
 
-// ---------------------------------------------------------------- 布袋
+// ---------------------------------------------------------------- 布袋（效果图切图）
 
 function buildPouches(root: Node, app: App) {
     const t = app.s.t!;
@@ -386,205 +400,68 @@ function buildPouches(root: Node, app: App) {
     const n = Math.max(1, room.length);
     const span = 660;
     const step = span / n;
-    const bodyW = Math.min(132, step - 18);
-    const bodyH = bodyW * 1.14;
+    const bagH = Math.min(POUCH_H, step * 1.28);
     const baseX = -span / 2 + step / 2;
 
     room.forEach((r, k) => {
-        const holder = box(root, `Pouch${k}`, baseX + k * step, POUCH_Y, step - 2, bodyH + 172);
-        const pal = POUCH[k % POUCH.length];
+        const holder = box(root, `Pouch${k}`, baseX + k * step, POUCH_Y, step - 2, bagH + 160);
+
+        // 落影：袋子「站」在纸面上
+        const sh = box(holder, 'Shadow', 0, -bagH / 2 + 6, bagH * 0.9, 26);
+        const sg = sh.addComponent(Graphics);
+        sg.fillColor = color('#4b5949', 42);
+        sg.ellipse(0, 0, bagH * 0.30, 9);
+        sg.fill();
+
+        const bag = box(holder, 'Bag', 0, 0, bagH, bagH);
+        const artW = bagH * (246 / 306);
+        spriteOf(bag, frame(POUCH_ART[k % POUCH_ART.length]), 0, 0, artW, bagH);
+
         const taken = !r.x;
         const opened = !!r.x && !r.cost;
-
-        const bodyNode = drawPouch(holder, bodyW, bodyH, pal[0], pal[1], opened,
-            POUCH_TAG[k % POUCH_TAG.length]);
-        if (taken) bodyNode.addComponent(UIOpacity).opacity = 115;
-
-        if (taken) {
-            const pill = rect(holder, 'Tag', 0, bodyH / 2 + 32, 96, 38, '#ffffff', 19, 240, P.edge, 1.2);
-            label(pill, '已取', 0, 0, 21, P.inkFaint);
-        } else if (r.cost) {
-            const pill = rect(holder, 'Tag', 0, bodyH / 2 + 32, 120, 38, '#ffffff', 19, 248, P.edge, 1.3);
-            label(pill, `灵力 ${r.cost}`, 0, 0, 22, P.ink, HorizontalTextAlignment.CENTER, 108, true);
-        } else {
-            const x = r.x!;
-            const cw = Math.min(step - 14, 164);
-            const tiny = cw < 136;
-            const card = rect(holder, 'Card', 0, bodyH / 2 + 44, cw, 62, '#fffdf4', 13, 250, Q_INK[x.q], 1.6);
-            label(card, `${QUALITIES[x.q]}·${ITEM_NAMES[x.id]}`, 0, 12, tiny ? 19 : 21, Q_INK[x.q],
-                HorizontalTextAlignment.CENTER, cw - 14, true);
-            label(card, `${x.w}×${x.h} 卖${value(x)} 炼${power(x)}`, 0, -14, tiny ? 15 : 17, P.inkSoft,
-                HorizontalTextAlignment.CENTER, cw - 14);
-            const ic = itemIcon(x.id);
-            if (ic) {
-                const d = bodyW * 0.7;
-                const glow = box(holder, 'Glow', 0, 0, d * 1.8, d * 1.8);
-                const gg = glow.addComponent(Graphics);
-                gg.fillColor = color('#fffdf4', 40);
-                gg.circle(0, 0, d * 0.74);
-                gg.fill();
-                gg.fillColor = color('#fffdf4', 46);
-                gg.circle(0, 0, d * 0.54);
-                gg.fill();
-                spriteOf(holder, ic, 0, 0, d, d);
-            }
-        }
-
-        holder.on(Node.EventType.TOUCH_START, () => holder.setScale(0.97, 0.97, 1));
-        holder.on(Node.EventType.TOUCH_CANCEL, () => holder.setScale(1, 1, 1));
-        holder.on(Node.EventType.TOUCH_END, (e: EventTouch) => {
+        if (taken) bag.addComponent(UIOpacity).opacity = 110;
+        bag.on(Node.EventType.TOUCH_START, () => holder.setScale(0.97, 0.97, 1));
+        bag.on(Node.EventType.TOUCH_CANCEL, () => holder.setScale(1, 1, 1));
+        bag.on(Node.EventType.TOUCH_END, (e: EventTouch) => {
             holder.setScale(1, 1, 1);
             e.propagationStopped = true;
             app.searchAt(k);
         });
+
+        if (taken) {
+            const pill = rect(holder, 'Tag', 0, bagH / 2 + 30, 92, 38, P.pill, 19, 246, P.pillEdge, 1.4);
+            label(pill, '已取', 0, 0, 21, P.inkFaint);
+        } else if (r.cost) {
+            const pill = rect(holder, 'Tag', 0, bagH / 2 + 30, 118, 40, P.pill, 20, 252, P.pillEdge, 1.6);
+            label(pill, `灵力 ${r.cost}`, 0, 0, 22, P.ink, HorizontalTextAlignment.CENTER, 106, true);
+        } else {
+            const x = r.x!;
+            const cw = Math.min(step - 6, 168);
+            const tiny = cw < 140;
+            const card = rect(holder, 'Card', 0, bagH / 2 + 44, cw, 74, '#fffdf4', 14, 252, Q_INK[x.q], 1.8);
+            const ic = itemIcon(x.id);
+            if (ic) spriteOf(card, ic, -cw / 2 + (tiny ? 23 : 27), 0, tiny ? 42 : 48, tiny ? 42 : 48);
+            const tx = ic ? cw / 2 - 7 : 0;
+            const tw = ic ? cw - (tiny ? 52 : 58) : cw - 14;
+            label(card, `${QUALITIES[x.q]}·${ITEM_NAMES[x.id]}`, tx, 14, tiny ? 16 : 18, Q_INK[x.q],
+                HorizontalTextAlignment.RIGHT, tw, true);
+            label(card, `${x.w}×${x.h} 卖${value(x)} 炼${power(x)}`, tx, -13, tiny ? 13 : 15, P.inkSoft,
+                HorizontalTextAlignment.RIGHT, tw);
+        }
     });
 }
 
-/** 一只布口袋：束口 + 高光 + 落影 + 纸签；opened 时画成张开的口 */
-function drawPouch(parent: Node, w: number, h: number, body: string, dark: string,
-    opened: boolean, tagText: string): Node {
-    const n = box(parent, 'Body', 0, 0, w + 30, h + 26);
-    const g = n.addComponent(Graphics);
-    const nw = w * 0.17;
-    const top = h * 0.5;
-    const neckB = top - h * 0.20;
-    const bw = w * 0.5;
-    const bot = -h * 0.5;
-
-    // 落影（纸面上的软影，让袋子像「站」在台面上）
-    g.fillColor = color('#4b5949', 46);
-    g.ellipse(0, bot - 5, w * 0.42, 8);
-    g.fill();
-
-    // 袋身：束口 → 肩 → 微鼓的腹 → 平底
-    g.fillColor = color(body, 255);
-    g.moveTo(-nw, top);
-    g.lineTo(-nw, neckB);
-    g.bezierCurveTo(-nw * 1.5, neckB - h * 0.12, -bw * 0.92, h * 0.14, -bw, -h * 0.04);
-    g.bezierCurveTo(-bw, -h * 0.30, -bw * 0.82, bot, 0, bot);
-    g.bezierCurveTo(bw * 0.82, bot, bw, -h * 0.30, bw, -h * 0.04);
-    g.bezierCurveTo(bw * 0.92, h * 0.14, nw * 1.5, neckB - h * 0.12, nw, neckB);
-    g.lineTo(nw, top);
-    g.close();
-    g.fill();
-
-    // 右下沉影 + 左上高光
-    g.fillColor = color(dark, 64);
-    g.ellipse(w * 0.18, -h * 0.30, w * 0.22, h * 0.14);
-    g.fill();
-    g.fillColor = color('#ffffff', 52);
-    g.ellipse(-w * 0.20, h * 0.01, w * 0.12, h * 0.13);
-    g.fill();
-
-    // 布料折痕
-    g.strokeColor = color(dark, 42);
-    g.lineWidth = 2;
-    g.moveTo(-w * 0.06, h * 0.16);
-    g.bezierCurveTo(-w * 0.02, -h * 0.08, -w * 0.10, -h * 0.26, -w * 0.04, -h * 0.42);
-    g.stroke();
-
-    // 束口带
-    g.fillColor = color(dark, 248);
-    g.roundRect(-nw - 4, neckB - 9, nw * 2 + 8, 18, 6);
-    g.fill();
-
-    // 袋口翻边（收口之上那一圈折布）
-    g.fillColor = color(dark, 135);
-    g.roundRect(-nw - 3, top - 11, nw * 2 + 6, 12, 4);
-    g.fill();
-    g.fillColor = color('#ffffff', 26);
-    g.roundRect(-nw - 3, top - 11, nw * 2 + 6, 5, 3);
-    g.fill();
-
-    if (opened) {
-        // 张开的口
-        g.fillColor = color('#2b2521', 200);
-        g.ellipse(0, top - 2, nw + 3, 8);
-        g.fill();
-    } else {
-        // 两条扎带垂下
-        g.strokeColor = color(dark, 240);
-        g.lineWidth = 4;
-        g.moveTo(-5, neckB + 7);
-        g.lineTo(-15, neckB - 18);
-        g.moveTo(5, neckB + 7);
-        g.lineTo(15, neckB - 18);
-        g.stroke();
-    }
-
-    // 纸签
-    const tag = rect(n, 'Tag', 0, -h * 0.04, w * 0.20, h * 0.28, '#efe2bb', 5, 252, dark, 1.5);
-    tag.angle = -6;
-    label(tag, tagText, 0, 1, h * 0.14, '#7b3327');
-    return n;
-}
-
-// ---------------------------------------------------------------- 云纹分隔
-
-function cloudDivider(root: Node, y: number) {
-    const n = box(root, 'CloudLine', 0, y, 720, 40);
-    const g = n.addComponent(Graphics);
-    const c = '#a8b48d';
-
-    // 双线：主线 + 下方一缕细线，让卷云更立体
-    g.strokeColor = color(c, 225);
-    g.lineWidth = 2;
-    g.moveTo(-330, 0);
-    g.lineTo(-52, 0);
-    g.moveTo(52, 0);
-    g.lineTo(330, 0);
-    g.stroke();
-    g.strokeColor = color(c, 120);
-    g.lineWidth = 1;
-    g.moveTo(-300, -6);
-    g.lineTo(-70, -6);
-    g.moveTo(70, -6);
-    g.lineTo(300, -6);
-    g.stroke();
-
-    // 两端云头（左右镜像）
-    for (const d of [-1, 1]) {
-        g.strokeColor = color(c, 220);
-        g.lineWidth = 2;
-        g.moveTo(d * 286, 0);
-        g.bezierCurveTo(d * 296, -14, d * 280, -18, d * 271, -9);
-        g.bezierCurveTo(d * 264, -2, d * 271, 8, d * 280, 5);
-        g.stroke();
-        g.fillColor = color(c, 190);
-        g.circle(d * 312, 0, 3.4);
-        g.fill();
-    }
-
-    // 中心菱花
-    g.fillColor = color('#8ba07d', 235);
-    g.moveTo(-9, 0);
-    g.lineTo(0, -9);
-    g.lineTo(9, 0);
-    g.lineTo(0, 9);
-    g.close();
-    g.fill();
-    g.fillColor = color('#c3c9a9', 220);
-    g.circle(-24, 0, 3.2);
-    g.fill();
-    g.circle(24, 0, 3.2);
-    g.fill();
-}
-
-// ---------------------------------------------------------------- 纸面按钮
+// ---------------------------------------------------------------- 小按钮
 
 interface PaperBtn {
-    icon?: (n: Node) => void;
-    textDX?: number;
     size?: number;
 }
 
 function paperButton(parent: Node, x: number, y: number, w: number, h: number, text: string,
     onClick: () => void, o: PaperBtn = {}): Node {
-    const n = rect(parent, `B_${text}`, x, y, w, h, P.btnFill, 14, 255, P.btnEdge, 2.4);
-    rect(n, 'Inner', 0, 0, w - 9, h - 9, '#ffffff', 10, 0, P.btnInner, 1.2);
-    if (o.icon) o.icon(n);
-    label(n, text, o.textDX ?? 0, 0, o.size ?? 30, P.ink);
-    n.on(Node.EventType.TOUCH_START, () => n.setScale(0.97, 0.97, 1));
+    const n = rect(parent, `B_${text}`, x, y, w, h, '#fbfaf3', 10, 252, '#b8bfae', 1.6);
+    label(n, text, 0, 0, o.size ?? 22, P.inkSoft);
+    n.on(Node.EventType.TOUCH_START, () => n.setScale(0.96, 0.96, 1));
     n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
     n.on(Node.EventType.TOUCH_END, (e: EventTouch) => {
         n.setScale(1, 1, 1);
@@ -592,39 +469,4 @@ function paperButton(parent: Node, x: number, y: number, w: number, h: number, t
         onClick();
     });
     return n;
-}
-
-function swapIcon(n: Node) {
-    const g = box(n, 'IcoSwap', -104, 0, 46, 46).addComponent(Graphics);
-    g.strokeColor = color('#5f7052', 235);
-    g.lineWidth = 2.6;
-    g.moveTo(-13, 7);
-    g.lineTo(13, 7);
-    g.moveTo(7, 13);
-    g.lineTo(13, 7);
-    g.lineTo(7, 1);
-    g.stroke();
-    g.moveTo(13, -7);
-    g.lineTo(-13, -7);
-    g.moveTo(-7, -1);
-    g.lineTo(-13, -7);
-    g.lineTo(-7, -13);
-    g.stroke();
-}
-
-function homeIcon(n: Node) {
-    const g = box(n, 'IcoHome', -104, 0, 46, 46).addComponent(Graphics);
-    g.strokeColor = color('#5f7052', 235);
-    g.lineWidth = 2.4;
-    g.moveTo(-13, -11);
-    g.lineTo(-13, 4);
-    g.lineTo(0, 13);
-    g.lineTo(13, 4);
-    g.lineTo(13, -11);
-    g.stroke();
-    g.moveTo(-6, -11);
-    g.lineTo(-6, 2);
-    g.lineTo(6, 2);
-    g.lineTo(6, -11);
-    g.stroke();
 }

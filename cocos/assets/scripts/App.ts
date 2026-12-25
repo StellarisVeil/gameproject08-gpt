@@ -4,15 +4,14 @@
  * 渲染改为「清空后按当前状态重建节点」，语义与原来每次 innerHTML 重刷一致。
  */
 
-import { Component, EventTouch, HorizontalTextAlignment, Node, UITransform } from 'cc';
-import { medalIcon } from './Art';
+import { Component, EventTouch, HorizontalTextAlignment, Node } from 'cc';
 import { Log } from './Log';
-import { ALTAR, ART_PRICE, ARTS, C, DESIGN_H, DESIGN_W, ITEM_NAMES, LEVELS, NEED, REGIONS } from './Data';
+import { ART_PRICE, ARTS, C, DESIGN_H, DESIGN_W, ITEM_NAMES, NEED, REGIONS } from './Data';
 import {
-    area, bonus, expandMap, fresh, load, pick, power, resetSave, save, sortBag, sum, trip, value,
+    bonus, fresh, load, power, resetSave, save, sortBag, sum, todayStr, trip, value,
 } from './Types';
 import type { Item, Save } from './Types';
-import { box, clear, color, label, px, py, rect, X, Y } from './Ui';
+import { box, clear, label, rect, Y } from './Ui';
 import { buildHall } from './views/Hall';
 import { buildMap } from './views/Map';
 import { buildExplore } from './views/Explore';
@@ -134,7 +133,7 @@ export class App {
         if (s.lv === 4 || (s.rest && s.date >= s.deadline)) return this.show('end');
         if (s.rest) s.date++;
         s.rest = false;
-        s.t = trip(s);
+        s.t = trip();
         this.show('');
     }
 
@@ -142,7 +141,6 @@ export class App {
         const s = this.s;
         const t = s.t!;
         Log.add('act', `回洞府 · 带回 ${t.bag.length} 件`);
-        s.herbs += t.prayed ? 8 : 0;
         s.gold += t.bag.length ? 3 * s.skills[3] : 0;
         s.runs++;
         if (t.bag.length >= 3) s.task = 1;
@@ -269,7 +267,7 @@ export class App {
     visit(i: number) {
         const s = this.s;
         const t = s.t!;
-        Log.add('act', `前往 ${i === ALTAR ? '问道台' : REGIONS[i].name}（灵力 ${t.energy}）`);
+        Log.add('act', `前往 ${REGIONS[i].name}（灵力 ${t.energy}）`);
         if (!t.seen.includes(i)) {
             if (t.energy < 5) return this.msg('灵力不足，可免费重访或回洞府');
             t.energy -= 5;
@@ -292,14 +290,6 @@ export class App {
             this.msg('灵狼退散，掉落蓝品星辰珠');
         }
         this.render();
-    }
-
-    pray() {
-        const t = this.s.t!;
-        t.where = ALTAR;
-        t.prayed = true;
-        this.show('');
-        this.msg('回洞府额外获得 8 灵气');
     }
 
     searchAt(k: number) {
@@ -413,7 +403,7 @@ export class App {
 
     signIn() {
         const s = this.s;
-        s.day = today();
+        s.day = todayStr();
         s.gold += 12;
         s.jade = (s.jade || 0) + 2;
         Log.add('act', '签到 +12灵石 +2仙玉');
@@ -438,15 +428,9 @@ export class App {
         this.render();
     }
 
-    restDay() {
-        // 占位：与原版一致，无额外逻辑
-    }
-
     hardReset() {
         resetSave();
         this.s = fresh();
         this.show('');
     }
 }
-
-export const today = () => new Date().toLocaleDateString();

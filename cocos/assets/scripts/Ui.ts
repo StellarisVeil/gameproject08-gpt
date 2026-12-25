@@ -6,9 +6,7 @@ import {
     Graphics,
     HorizontalTextAlignment,
     Label,
-    LabelOutline,
     Layers,
-    Mask,
     Node,
     Sprite,
     SpriteFrame,
@@ -45,10 +43,6 @@ export function box(parent: Node, name: string, x = 0, y = 0, w = 0, h = 0): Nod
     return n;
 }
 
-export function size(n: Node, w: number, h: number) {
-    n.getComponent(UITransform)!.setContentSize(w, h);
-}
-
 export function sprite(
     parent: Node,
     key: string,
@@ -83,11 +77,6 @@ export function spriteOf(
     sp.type = Sprite.Type.SIMPLE;
     if (f) sp.spriteFrame = f;
     return sp;
-}
-
-/** 把一张贴图按“背景缩放到框内”的方式铺满（等价 CSS background-size:100% 100%） */
-export function bg(parent: Node, key: string, x: number, y: number, w: number, h: number): Sprite {
-    return sprite(parent, key, x, y, w, h);
 }
 
 export function label(
@@ -159,40 +148,6 @@ export function rect(
     return n;
 }
 
-/** 07 风格胶囊：深蓝半透明底 + 青描边 + 浅青字 */
-export function capsule(
-    parent: Node,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    text = '',
-    fontSize = 24,
-    opts: { bg?: string; fg?: string; edge?: string | null; alpha?: number; radius?: number; bold?: boolean } = {},
-): Node {
-    const n = rect(
-        parent, `Cap_${text}`, x, y, w, h,
-        opts.bg || C.btn, opts.radius ?? Math.min(14, h / 2), opts.alpha ?? 236,
-        opts.edge === null ? null : (opts.edge || C.gold), 2,
-    );
-    if (text) label(n, text, 0, 0, fontSize, opts.fg || C.ink, HorizontalTextAlignment.CENTER, w - 8, opts.bold ?? false);
-    return n;
-}
-
-/** 纸面牌上的深色字（玉牌 / 卷轴 / 铜牌上使用） */
-export function paperLabel(
-    parent: Node,
-    text: string,
-    x: number,
-    y: number,
-    fontSize: number,
-    hexColor: string = C.onPaper,
-    width = 0,
-    bold = false,
-): Label {
-    return label(parent, text, x, y, fontSize, hexColor, HorizontalTextAlignment.CENTER, width, bold);
-}
-
 export interface BtnStyle {
     bg?: string;
     fg?: string;
@@ -229,18 +184,6 @@ export function button(
         onClick();
     });
     return n;
-}
-
-/** 圆形遮罩头像（带描边底环） */
-export function avatar(parent: Node, key: string, x: number, y: number, d: number, zoom = 1, offsetY = 0): Node {
-    const outer = box(parent, 'AvatarWrap', x, y, d + 6, d + 6);
-    rect(outer, 'Ring', 0, 0, d + 6, d + 6, C.btn, (d + 6) / 2, 255, C.gold, 3);
-    const holder = box(outer, 'Avatar', 0, 0, d, d);
-    const m = holder.addComponent(Mask);
-    m.type = Mask.Type.GRAPHICS_ELLIPSE;
-    const sp = sprite(holder, key, 0, offsetY, d * zoom, d * zoom);
-    sp.node.setPosition(0, offsetY, 0);
-    return outer;
 }
 
 /** 带描边的进度条 */

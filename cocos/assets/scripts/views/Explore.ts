@@ -418,7 +418,6 @@ function buildPouches(root: Node, app: App) {
         spriteOf(bag, frame(POUCH_ART[k % POUCH_ART.length]), 0, 0, artW, bagH);
 
         const taken = !r.x;
-        const opened = !!r.x && !r.cost;
         if (taken) bag.addComponent(UIOpacity).opacity = 110;
         bag.on(Node.EventType.TOUCH_START, () => holder.setScale(0.97, 0.97, 1));
         bag.on(Node.EventType.TOUCH_CANCEL, () => holder.setScale(1, 1, 1));

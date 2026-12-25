@@ -1,14 +1,14 @@
 /** 弹窗层：灵狼 / 雷劫 / 理宝 / 手札 / 图鉴 / 乾坤袋 / 功法 等（对应原 overlay + pages）。 */
 
-import { EventTouch, HorizontalTextAlignment, Mask, Node, UITransform, Vec3 } from 'cc';
+import { EventTouch, HorizontalTextAlignment, Mask, Node, UITransform } from 'cc';
 import type { App } from '../App';
 import { itemIcon } from '../Art';
 import {
-    ART_EFFECT, ART_MEDAL, ARTS, C, ITEM_NAMES, LEVELS, NEED, QUALITIES,
+    ART_EFFECT, ART_MEDAL, ARTS, C, ITEM_NAMES, LEVELS, QUALITIES,
     QUALITY_RIM, QUALITY_SHADE,
 } from '../Data';
-import { area, bonus, needOf, power, realmStage, sum, value } from '../Types';
-import { bar, box, button, hr, label, px, py, rect, sprite, X, Y } from '../Ui';
+import { bonus, needOf, power, realmStage, sum, todayStr, value } from '../Types';
+import { bar, box, button, hr, label, rect, sprite } from '../Ui';
 import { Log } from '../Log';
 
 const PANEL_W = 662;
@@ -80,7 +80,6 @@ export function buildOverlay(root: Node, app: App) {
         case 'win': buildWin(col, app); break;
         case 'end': buildEnd(col, app); break;
         case 'sell': buildMarket(col, app); break;
-        case 'altar': buildAltar(col, app); break;
         case 'bag': buildBagPage(col, app); break;
         case '手札':
         case 'help': buildHelp(col, app); break;
@@ -110,9 +109,7 @@ function buildWolf(col: Column, app: App) {
     const t = app.s.t!;
     col.title('灵狼拦路');
     const holder = box(col.root, 'Wolf', 0, 0, 160, 160);
-    const gem = rect(holder, 'Gem', 0, 0, 150, 150, QUALITY_SHADE[2], 75, 255, QUALITY_RIM[2], 3);
-    const ic = itemIcon(13);
-    if (ic) sprite(holder, 'item13', 0, 0, 110, 110);
+    rect(holder, 'Gem', 0, 0, 150, 150, QUALITY_SHADE[2], 75, 255, QUALITY_RIM[2], 3);
     col.add(holder, 160, 10);
     col.text('气血　' + '◆ '.repeat(Math.max(0, t.hp)), 26, C.red);
     const btn = button(col.root, 0, 0, 300, 78, '点击出剑', () => app.hit(), { fontSize: 30, bg: C.btnAccent });
@@ -124,8 +121,6 @@ function buildThunder(col: Column, app: App) {
     col.title('三重雷劫');
     const holder = box(col.root, 'Bolt', 0, 0, 160, 160);
     rect(holder, 'Gem', 0, 0, 150, 150, '#3b4a6a', 75, 255, '#9fc4ff', 3);
-    const ic = itemIcon(14);
-    if (ic) sprite(holder, 'item14', 0, 0, 110, 110);
     col.add(holder, 160, 12);
     col.text(`已接下 ${s.bolt} 道天雷`, 28);
     const btn = button(col.root, 0, 0, 320, 78, '引雷入体', () => app.thunder(), { fontSize: 30, bg: C.btnAccent });
@@ -137,8 +132,6 @@ function buildWin(col: Column, app: App) {
     col.title(`${LEVELS[s.lv]} · 大成`);
     const holder = box(col.root, 'Win', 0, 0, 150, 150);
     rect(holder, 'Gem', 0, 0, 140, 140, '#6b5a2f', 70, 255, '#ffdfa1', 3);
-    const ic = itemIcon(15);
-    if (ic) sprite(holder, 'item15', 0, 0, 100, 100);
     col.add(holder, 150, 12);
     col.text(s.lv === 4
         ? '霞举飞升，与天地同寿。'
@@ -203,21 +196,6 @@ function buildHelp(col: Column, app: App) {
     col.text('白、绿、蓝、紫、橙每格可炼 6、10、15、22、32 灵气，\n或卖 3、5、8、12、18 灵石。', 24, C.ink, 10);
     col.line(10);
     col.add(button(col.root, 0, 0, 300, 76, '知道了', () => app.show(''), { fontSize: 28 }), 76, 0);
-}
-
-function buildAltar(col: Column, app: App) {
-    const t = app.s.t!;
-    col.title('问道台');
-    col.text(t.prayed ? '已参悟，回洞府额外获得 8 灵气。' : '静心参悟，回洞府额外获得 8 灵气。\n每日限一次。', 28, C.ink, 16);
-    col.line(10);
-    const row = box(col.root, 'Row', 0, 0, INNER, 78);
-    if (t.prayed) {
-        button(row, 0, 0, 300, 74, '返回山谷', () => app.show(''), { fontSize: 28 });
-    } else {
-        button(row, -110, 0, 200, 74, '返回山谷', () => app.show(''), { fontSize: 26 });
-        button(row, 110, 0, 200, 74, '静心参悟', () => app.pray(), { fontSize: 26, bg: C.btnAccent });
-    }
-    col.add(row, 78, 0);
 }
 
 function buildBagPage(col: Column, app: App) {
@@ -454,39 +432,6 @@ function buildPage(col: Column, app: App, kind: string) {
         return;
     }
 
-    if (kind === '秘境') {
-        col.title('秘境');
-        col.line(10);
-        col.text('点击「历练」即可进入栖霞谷探索。', 26, C.ink, 16);
-        col.line(10);
-        col.add(button(col.root, 0, 0, 300, 76, '进入秘境', () => app.start(), { fontSize: 28, bg: C.btnAccent }), 76, 0);
-        return;
-    }
-
-    if (kind === '签到') {
-        col.title('每日签到');
-        col.line(10);
-        col.text('今日可得 12 灵石', 28, C.ink, 16);
-        col.line(10);
-        const done = s.day === todayStr();
-        col.add(button(col.root, 0, 0, 300, 76, done ? '今日已领' : '领取',
-            () => { if (!done) app.signIn(); }, { fontSize: 28, bg: done ? C.btn : C.btnAccent }), 76, 0);
-        return;
-    }
-
-    if (kind === '悬赏') {
-        col.title('寻宝悬赏');
-        col.line(10);
-        col.text('一次带回三件或更多宝物\n赏金 18 灵石', 28, C.ink, 16);
-        col.line(10);
-        const row = box(col.root, 'Row', 0, 0, INNER, 78);
-        button(row, -110, 0, 200, 74, '返回洞府', close, { fontSize: 26 });
-        if (s.task) button(row, 110, 0, 200, 74, '领取', () => { app.claimTask(); }, { fontSize: 26, bg: C.btnAccent });
-        else label(row, '尚未完成', 110, 0, 26, C.inkSoft);
-        col.add(row, 78, 0);
-        return;
-    }
-
     if (kind === '图鉴') {
         col.title('珍宝图鉴');
         col.text(`已带回 ${s.found.length} / 12`, 26, C.inkSoft, 12);
@@ -530,29 +475,6 @@ function buildPage(col: Column, app: App, kind: string) {
         return;
     }
 
-    if (kind === '修行') {
-        col.title('修行录');
-        col.line(10);
-        col.text(LEVELS.join(' → '), 24, C.ink, 12);
-        col.text(`当前境界 · ${LEVELS[s.lv]}\n累计回洞府 ${s.runs} 次\n可炼灵气 ${s.herbs}　灵石 ${s.gold}`, 26, C.ink, 12);
-        col.line(8);
-        col.text('功法 · 点击修习', 22, C.inkSoft, 6);
-        ARTS.forEach((name, i) => {
-            const lv = s.skills[i];
-            const rowArt = box(col.root, 'Art' + i, 0, 0, INNER, 74);
-            button(rowArt, 0, 0, INNER - 16, 68,
-                `${name}　${lv ? lv + ' 重' : '未习'}　${lv >= 3 ? '已圆满' : app.cost(i) + ' 灵石'}`,
-                () => app.show('skill' + i), { fontSize: 24, bg: lv >= 3 ? undefined : C.btnAccent });
-            col.add(rowArt, 74, 6);
-        });
-        col.line(8);
-        const row = box(col.root, 'Row', 0, 0, INNER, 78);
-        button(row, -110, 0, 200, 74, '返回洞府', close, { fontSize: 26 });
-        button(row, 110, 0, 200, 74, '凝神修炼', () => app.train(), { fontSize: 26, bg: C.btnAccent });
-        col.add(row, 78, 0);
-        return;
-    }
-
     if (kind === '设置') {
         col.title('洞府设置');
         col.line(10);
@@ -568,24 +490,6 @@ function buildPage(col: Column, app: App, kind: string) {
         const row = box(col.root, 'Row', 0, 0, INNER, 78);
         button(row, -110, 0, 200, 74, s.quiet ? '开启音效' : '关闭音效', () => app.toggleSound(), { fontSize: 24 });
         button(row, 110, 0, 200, 74, '返回洞府', close, { fontSize: 26 });
-        col.add(row, 78, 0);
-        return;
-    }
-
-    if (kind.startsWith('skill')) {
-        const i = Number(kind.slice(-1));
-        const lv = s.skills[i];
-        col.title(`${ARTS[i]} · ${lv}重`);
-        col.line(10);
-        col.text(`每升一重，${ART_EFFECT[i]}。\n最高三重`, 26, C.ink, 16);
-        col.line(10);
-        const row = box(col.root, 'Row', 0, 0, INNER, 78);
-        button(row, -110, 0, 200, 74, '返回洞府', close, { fontSize: 26 });
-        if (lv < 3) {
-            button(row, 110, 0, 200, 74, `修习 · ${app.cost(i)}`, () => app.learn(i), { fontSize: 24, bg: C.btnAccent });
-        } else {
-            label(row, '已圆满', 110, 0, 26, C.inkSoft);
-        }
         col.add(row, 78, 0);
         return;
     }
@@ -621,8 +525,4 @@ function scrollArea(parent: Node, w: number, h: number, contentH: number): Scrol
         content.setPosition(0, y, 0);
     });
     return { node: holder, content };
-}
-
-function todayStr() {
-    return new Date().toLocaleDateString();
 }

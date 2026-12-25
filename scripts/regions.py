@@ -28,9 +28,9 @@ with sync_playwright() as pw:
   p.evaluate("s.t.rooms.length=16;s.t.where=16;render()")
   p.reload()
   assert p.evaluate('s.t.where===17 && s.t.rooms.length===17')
-  p.get_by_text('储物戒').click()
+  p.get_by_text('乾坤袋').click()
   p.get_by_text('继续探索').click()
-  p.get_by_text('归府',exact=True).click()
+  p.get_by_text('回洞府',exact=True).click()
   assert p.evaluate('s.t===null&&s.rest')
   print(w,'ok')
 

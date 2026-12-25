@@ -90,12 +90,6 @@ export const MAP_SITES: MapSiteLayout[] = [
     { idx: 12, name: '败战台',   plaque: [256.0, -434.4, 37.8, 97.1],  landmark: [104.0, -447.2, 163.2, 86.2] },
 ];
 
-/** 地标中心与题字偏移（兼容旧逻辑字段） */
-export const ANCHORS: number[][] = MAP_SITES.map(() => [50, 50, 0, 0]);
-
-export const ALTAR = REGIONS.length;
-export const DOCK = REGIONS.length - 1;
-
 /** 调色板：贴合新洞府水墨玉青 + 淡金描边体系，保持所有弹窗与玩法界面统一和谐。 */
 export const C = {
     ink: '#e6f5f2',

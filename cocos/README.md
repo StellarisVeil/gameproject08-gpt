@@ -1,13 +1,13 @@
 # 归墟寻仙·栖霞谷 — Cocos Creator 版
 
-> **2026-12-24 合并说明**：本工程已与 `gameproject07-rougexiuxian`（修仙肉鸽）合并。
-> 保留 **07 的整体界面风格**（水墨山水 + 浮岛打坐 + 卷轴玉牌 + 深蓝胶囊按钮 + 飘落花瓣），
-> 玩法仍是 **08 的「进秘境 → 点进去搜刮 → 回洞府理宝」**。07 的战斗/搜打撤/经脉/悟道/周天/转世**没有接入**，
-> 按「之后要舍弃」处理，只抽取了它的主界面美术与配色。
+> **界面说明**：玩法是 08 的「进秘境 → 点进去搜刮 → 回洞府理宝」。
+> 洞府与地图已改为水墨玉青 + 淡金描边的新版界面（`hall_bg`、`explore_map_bg`、`explore/` 切图）。
+> 早期合并 07 时用过的主界面图层（`menu/**`、`fx/**`）已不再引用并从工程删除；
+> 07 的战斗/搜打撤/经脉/悟道/周天/转世也没有接入。
 
 原项目是纯 HTML/CSS/JS 的竖屏修仙小游戏（`../index.html` + `../style.css` + js）。
 微信/抖音小游戏运行时没有 DOM/BOM，Cocos 构建管线也不认 HTML/CSS，所以**不能直接打包**，
-本目录是用 **Cocos Creator 3.8.8** 重搭的渲染层：玩法、数值、存档结构沿用 08，视觉换成 07 的那套。
+本目录是用 **Cocos Creator 3.8.8** 重搭的渲染层：玩法、数值、存档结构沿用 08，视觉走水墨玉青的新版。
 
 ## 怎么打开
 
@@ -42,7 +42,7 @@
   --build 'platform=web-mobile;debug=false;md5Cache=true'
 ```
 
-产物在 `build/web-mobile`（约 27.5MB / 238 个文件），可直接丢到任意静态托管。
+产物在 `build/web-mobile`，可直接丢到任意静态托管。
 小游戏可换 `platform=wechatgame` 或 `platform=bytedance-mini-game`，需要再补小游戏 SDK 与首屏适配。
 
 > **缓存已双重处理，不用再手动强刷：**
@@ -67,16 +67,16 @@
 | --- | --- |
 | `assets/scenes/Main.scene` | 唯一场景：Canvas 720×1242 + 正交相机 + Game 节点 |
 | `scripts/Boot.ts` | 入口组件（挂在 Game 节点），建 App 后渲染首屏 |
-| `scripts/Data.ts` | 17 区域 + 问道台、品质权重、售价/灵气表、调色板 |
+| `scripts/Data.ts` | 13 个区域 + 13 枚玉牌坐标、品质权重、售价/灵气表、调色板 |
 | `scripts/Types.ts` | 存档结构、`fits/auto/sortBag` 背包算法 |
-| `scripts/Art.ts` | 44 张贴图预加载 + 图集取图 |
-| `scripts/Ui.ts` | 坐标换算 `X()/Y()/px()/py()`、`box/sprite/label/rect/button/bar/avatar/hr` |
+| `scripts/Art.ts` | 60 张贴图预加载 + 图集取图 |
+| `scripts/Ui.ts` | 坐标换算 `X()/Y()/px()/py()`、`box/sprite/label/rect/button/bar/hr` |
 | `scripts/App.ts` | 全部游戏动作（入谷/开箱/拾取/摆放/卖炼/修炼/渡劫/存档） |
-| `scripts/views/Hall.ts` | 洞府：头像、修为卷轴、侧栏六钮、功法阁、进入秘境 |
+| `scripts/views/Hall.ts` | 洞府：头像框、修为卷轴、货币/灵气状态、底部五页签（洞府/功法/历练/宗门/宝囊）、进入秘境、功法阁 |
 | `scripts/views/Map.ts` | 世界地图：探索底图 + 13 枚竖排玉牌 + 地标热区 + 点击金光特效 |
 | `scripts/views/Explore.ts` | 地点探索：宣纸底 + 近景水墨山景 + 四只布袋（开袋见宝）+ 乾坤袋网格（拖放/旋转） |
-| `scripts/views/Modals.ts` | 弹窗：灵狼、雷劫、理宝、手札、图鉴、乾坤袋、功法页 |
-| `resources/art/**` | 美术：`items/medals/scenes` 来自 08；`menu/**`、`fx/**` 来自 07；`chip_*/scroll_qi/plaque_btn` 由 07 图抹字后生成 |
+| `scripts/views/Modals.ts` | 弹窗：洞府、功法、宗门、宝囊、乾坤袋、图鉴、灵狼、雷劫、理宝、手札、设置 |
+| `resources/art/**` | 当前界面切图：`hall`（6）、`map`（底图 + 13 玉牌）、`explore`（8）、`items`（12）、`medals`（4）、`scenes`（3 张兜底 + 13 张区域近景） |
 
 ## 移植时做的近似（和原版不完全一样的地方）
 
@@ -85,53 +85,54 @@
 - **字体**：用系统 `KaiTi`（原版是打包的 `ma-shan-zheng` woff2）。要完全一致就把 woff2 转 TTF 放进
   `assets/resources/font/`，再在 `Ui.label()` 里改成 `resources.load` 的字体资源。
 - **图集**：原版用 CSS `background-position` 从图集取图，Cocos 运行时切 UV 不可靠，
-  所以预先切成了独立 PNG（16 件宝物 / 9 枚勋章 / 15 张场景）。
+  所以预先切成了独立 PNG（12 件宝物 / 4 枚在用勋章 / 16 张场景近景）。
 - **存档**：键名仍是 `qixia.cycle1`，字段与原版一致，但浏览器 localStorage 不通用（域名/端口变了）。
 
 ## 已验证跑通的流程
 
 洞府 → 进入秘境 → 世界地图 → 藏经阁 → 开箱 → 拾取进乾坤袋 → 选中/移动/旋转 → 回洞府 → 理宝（单卖/单炼/全卖/全炼）
 → 返回洞府；另验证了签到、图鉴、功法阁、灵狼弹窗、次日出发状态。构建版无 console 报错。
-## 合并后的界面构成（07 风格 + 08 玩法）
+
+## 当前界面构成（水墨玉青版）
 
 | 位置 | 用的素材 / 做法 |
 | --- | --- |
-| 洞府底图 | `menu_bg`（07 整幅水墨山水，720×1280 铺满） |
-| 顶栏 | `menu_avatar` 头像 + `menu_settings` 齿轮 + 深蓝胶囊「境界」+ `chip_gold`/`chip_jade` 两枚货币玉牌 |
-| 修为条 | `scroll_qi`（07 的双倍收益卷轴，抹掉原字）+ 动态进度 + 右侧铜牌写「修炼 / 突破」 |
-| 浮岛 | `menu_platform` + `menu_meditate` + `menu_censer_l/r` |
-| 六个入口 | 07 的深蓝半透明胶囊（签到/悬赏/图鉴/乾坤袋/修行/手札），图标沿用 08 的勋章图 |
-| 进入秘境 | `plaque_btn`（07 的开始游戏玉牌，抹掉原字） |
-| 功法阁 | `menu_gongfa_header` 条 + 四张 `menu_skill_*` 卡（法术卡图**保持原样未改**，价格与重数用同色小标签覆盖原画上的数字） |
-| 地图/弹窗 | 08 的逻辑与美术，配色统一改成 07 的深蓝 `#12202a` + 青描边 `#68c4f0` + 浅青字 `#d6f4ff` |
-| 探索页 | 独立一套「宣纸 + 布袋」版式：纸色 `#ecf1eb`、墨字 `#3f4a42`；**布袋 / 格子 / 云纹分隔 / 底部双按钮都是用户效果图的切图**（`resources/art/explore/ex_*`，脚本见 `_temp/scratch/cut_bags.py`、`export_art.py`），顶栏胶囊与近景仍为代码绘制 + 分区近景 |
-| 氛围 | `fx/petal_01..04` 八片花瓣循环飘落（07 AmbientFx 的轻量版，用 tween 实现） |
+| 洞府 | `hall_bg` 整幅底图 + `hall_avatar_frame` 头像框 + 修为卷轴 + 灵石/仙玉玉牌 + 灵气/火气状态 |
+| 底部导航 | 五枚圆形页签：洞府 / 功法 / 历练 / 宗门 / 宝囊，中间的「历练」放大 |
+| 进入秘境 | 画卷式主按钮 |
+| 功法阁 | 四张功法卡 + `medal4/6/7/8` 勋章图标 |
+| 世界地图 | `explore_map_bg` 全图 + 13 枚 `plaque_*` 竖排玉牌，玉牌与地标都可点 |
+| 地点探索 | 宣纸底 + 分区近景；`explore/ex_*` 的布袋、格子、云纹分隔、底部双按钮都是切图 |
+| 宝物/近景 | `items/item0..11`、`scenes/region*`（garden/library/cave 兜底） |
 
 调色板集中在 `scripts/Data.ts` 的 `C`，改一处全局生效。
 
-## 验收截图（构建版实测）
+## 验收截图（历史）
 
-`docs/shots/` 里是 release 构建后用 Playwright 驱动本机 Chrome（swiftshader 软渲染）截的真实画面，
-`[Art] 已加载 92/92 张贴图`、`[Qixia] 启动完成`，控制台除 favicon 404 外无报错。
+`docs/shots/` 里是 2026-12-24 构建时用 Playwright 驱动本机 Chrome（swiftshader 软渲染）截的真实画面：
+当时日志为 `[Art] 已加载 92/92 张贴图`、`[Qixia] 启动完成`，控制台除 favicon 404 外无报错；
+清理未引用资源后贴图集缩到 60 张（以 `Art.ts` 的 `PATHS` 为准）。
+其中探索页（03–06）是当前版式；洞府/地图（01/02）仍为旧界面，仅作历史参考，当前界面以代码为准。
 
 | 图 | 界面 |
 | --- | --- |
-| `docs/shots/01-hall.png` | 洞府：水墨山水底图、浮岛打坐、修为卷轴、双货币玉牌、六入口、进入秘境玉牌、功法阁四卡（法术卡图未改） |
-| `docs/shots/02-map.png` | 世界地图：深色日条 + 水墨地图 + 13 枚竖排玉牌热区 |
-| `docs/shots/07-map-hover.png` | 鼠标划过地标的实机反馈：区域边缘浮起一圈淡金微光描边（只亮边、不铺满） |
-| `docs/shots/03-explore.png` | 地点探索（进页初始）：宣纸底、水墨近景、四只未开布袋挂「灵力 6/8/10/12」白签、乾坤袋 4×4 · 0/16 格、换点位 / 回洞府 |
-| `docs/shots/04-open.png` | 点开一只布袋：袋口张开、宝物裁进袋腹，上方浮出牌卡「品质·品名 / w×h 卖X 炼Y」，抬头容量同步 0/16 |
-| `docs/shots/05-loot.png` | 拾取后：该袋压暗转「已取」，宝物进乾坤袋占格（品质墨色描边 + 左下角「品质·占地格数」） |
-| `docs/shots/06-explore-24.png` | 乾坤袋扩到 6 行上限：抬头 `4×6 · 0/24 格`，24 个格子随行数自动缩放仍不压底部按钮 |
+| `docs/shots/01-hall.png` | 旧版洞府：水墨山水底图、浮岛打坐、修为卷轴（历史） |
+| `docs/shots/02-map.png` | 世界地图：日条 + 水墨地图 + 13 枚竖排玉牌热区 |
+| `docs/shots/07-map-hover.png` | 鼠标划过地标的实机反馈：区域边缘浮起一圈淡金微光描边 |
+| `docs/shots/03-explore.png` | 地点探索（进页初始）：宣纸底、水墨近景、四只未开布袋、乾坤袋 4×4 |
+| `docs/shots/04-open.png` | 点开一只布袋：袋口张开、宝物裁进袋腹，上方浮出牌卡 |
+| `docs/shots/05-loot.png` | 拾取后：该袋压暗转「已取」，宝物进乾坤袋占格 |
+| `docs/shots/06-explore-24.png` | 乾坤袋扩到 6 行上限：24 个格子随行数自动缩放 |
 
 > 复现方法：`py -m http.server 8124`（CWD 指向 `build/web-mobile`）后跑截图脚本，
 > 注意窗口必须可见，被遮挡时 Chrome 会暂停 `requestAnimationFrame`，Cocos 页面会全黑。
 
 ## 与 07 工程的关系
 
-合并所需的素材（`resources/art/menu/**`、`resources/art/fx/**`）已复制进本工程，代码层面不依赖 07。
+合并时曾把 `resources/art/menu/**`、`resources/art/fx/**` 复制进本工程；这些图层在当前界面已无引用，
+2026-12-25 清理时从本工程删除，代码层面不依赖 07。
 `gameproject07-rougexiuxian` 曾在 2026-12-24 被清空，随后已从 GitHub 原样恢复到
-`D:\GitHubWork\GameProject\gameproject07-restore`（540 文件 / 292 MB），保留的素材包括：
+`D:\GitHubWork\GameProject\gameproject07-restore`（540 文件 / 292 MB），需要旧素材去那里取：
 
 - `assets/resources/menu/` 16 张主界面图（含未擦字的原始版本）
 - `assets/resources/fx/` 8 张花瓣与幡、`assets/resources/effects/` 10 张战斗特效（bolt/ring/spark）
@@ -151,4 +152,4 @@ Remove-Item -Recurse -Force ..\_temp
 - `../_temp/screenshots/` —— HTML 版 `../scripts/check.py`、`regions.py`、`preview.py` 跑出来的过程截图
 - `../_temp/build/Qixia.html` —— HTML 版单文件构建（`node ../scripts/build.cjs` 生成，约 35 MB）
 
-本目录里 `docs/shots/` 是文档引用的验收截图，**不属于临时文件**；`library/`、`temp/` 是 Cocos 编辑器缓存，`build/web-mobile/` 是当前可玩构建，都不要往 `_temp` 里搬。完整约定见仓库根目录 `AGENTS.md`。
+本目录里 `docs/shots/` 是文档引用的验收截图，**不属于临时文件**；`library/`、`temp/` 是 Cocos 编辑器缓存，`build/web-mobile/` 是当前可玩构建，都不要往 `_temp/` 里搬。完整约定见仓库根目录 `AGENTS.md`。

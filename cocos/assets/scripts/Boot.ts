@@ -1,6 +1,6 @@
 /** 场景入口：挂在 Main 场景的 Game 节点上，等贴图加载完再把界面挂起来。 */
 
-import { _decorator, Component, Node, UITransform } from 'cc';
+import { _decorator, Component, UITransform } from 'cc';
 import { App } from './App';
 import { preload } from './Art';
 import { DESIGN_H, DESIGN_W } from './Data';

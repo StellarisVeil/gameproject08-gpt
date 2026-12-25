@@ -43,7 +43,7 @@ with sync_playwright() as pw:
   assert ev('s.t.bag.length')==2
   p.wait_for_timeout(2000)
   shot('library')
-  click('归府')
+  click('回洞府')
   shot('sell')
   tap('.wares .btn')
   click('全炼')

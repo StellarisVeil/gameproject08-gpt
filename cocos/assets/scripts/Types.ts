@@ -31,7 +31,6 @@ export interface Trip {
     where: number;
     rooms: Room[][];
     inside?: boolean;
-    prayed?: boolean;
 }
 
 export interface Save {
@@ -136,7 +135,7 @@ export function expandMap(t: Trip | null) {
     if (t.where < 0 || t.where >= REGIONS.length) t.where = REGIONS.length - 1;
 }
 
-export function trip(s: Save): Trip {
+export function trip(): Trip {
     return {
         energy: 60, opened: 0, seen: [], bag: [], hp: 0,
         where: REGIONS.length - 1,

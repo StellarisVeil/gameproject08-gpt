@@ -7,9 +7,12 @@ export const LEVELS = ['炼气', '筑基', '金丹', '元婴', '飞升'];
 /** 升境所需修为；lv=4 时不再需要 */
 export const NEED = [420, 580, 760, 920, 0];
 
-export const ITEM_NAMES = '灵晶 赤心花 古钱 紫灵丹 心法卷 玉葫芦 雪莲 青玉环 寒光剑 玄天鼎 凤羽 星辰珠'.split(' ');
-/** 占格数 */
-export const ITEM_SIZES = [1, 1, 1, 1, 2, 2, 2, 1, 3, 4, 3, 1];
+/**
+ * 道具表（51 件）由 scripts/gen_items.py 生成到 ItemTable.ts，
+ * 这里只做转出，别处继续 `import { ITEM_NAMES } from '../Data'` 即可。
+ * 道具具体数值与出现区域见 道具配置表.xlsx。
+ */
+export { ITEM_NAMES, ITEM_WH, ITEM_RARITY, ITEM_REGIONS } from './ItemTable';
 
 export const QUALITIES = ['白', '绿', '蓝', '紫', '橙'];
 /** 每格可炼灵气 */
@@ -58,19 +61,19 @@ export interface MapSiteLayout {
 }
 
 export const REGIONS: RegionDef[] = [
-    { name: '落魂顶',   feature: '心法卷', pool: [4, 4, 9, 8, 11],    slot: 0,  tile: 5 },
-    { name: '封印坛',   feature: '星辰珠', pool: [11, 11, 0, 4, 7],   slot: 1,  tile: 1 },
-    { name: '噬魂冢',   feature: '玄天鼎', pool: [9, 9, 4, 2, 11],    slot: 2,  tile: 8 },
-    { name: '残剑岗',   feature: '寒光剑', pool: [8, 8, 2, 0, 7],     slot: 3,  tile: 3 },
-    { name: '剑冢遗迹', feature: '古剑',   pool: [8, 8, 8, 2, 4, 9],  slot: 4,  tile: 2 },
-    { name: '迷雾洞',   feature: '灵晶',   pool: [0, 0, 7, 11, 6],    slot: 5,  tile: 6 },
-    { name: '镇魂碑',   feature: '凤羽',   pool: [10, 10, 4, 11, 7],  slot: 6,  tile: 7 },
-    { name: '锁妖亭',   feature: '紫灵丹', pool: [3, 3, 5, 1, 8],     slot: 7,  tile: 10 },
-    { name: '噬阴潭',   feature: '青玉环', pool: [7, 7, 0, 11, 6],    slot: 8,  tile: 12 },
-    { name: '散魂坪',   feature: '古钱',   pool: [2, 2, 4, 1, 3],     slot: 9,  tile: 11 },
-    { name: '枯骨林',   feature: '赤心花', pool: [1, 1, 10, 3, 5],    slot: 10, tile: 4 },
-    { name: '灵息泉',   feature: '雪莲',   pool: [6, 6, 5, 1, 3],     slot: 11, tile: 9 },
-    { name: '败战台',   feature: '玉葫芦', pool: [5, 5, 2, 8, 0],     slot: 12, tile: 14 },
+    { name: '落魂顶',   feature: '五行混元塔', pool: [24, 31, 32, 39, 40, 45, 50],             slot: 0,  tile: 5 },
+    { name: '封印坛',   feature: '太极八卦炼丹炉', pool: [1, 4, 12, 16, 17, 19, 21, 32, 43, 44, 48], slot: 1, tile: 1 },
+    { name: '噬魂冢',   feature: '掌天印',     pool: [11, 13, 26, 35, 42, 45],                   slot: 2,  tile: 8 },
+    { name: '残剑岗',   feature: '龙骨神弩',   pool: [2, 5, 20, 25, 27, 29, 33, 34, 47, 49],     slot: 3,  tile: 3 },
+    { name: '剑冢遗迹', feature: '诛仙古剑匣', pool: [20, 27, 33, 37, 40, 47],                   slot: 4,  tile: 2 },
+    { name: '迷雾洞',   feature: '万载玄冰棺', pool: [1, 9, 15, 16, 22, 24, 46],                 slot: 5,  tile: 6 },
+    { name: '镇魂碑',   feature: '乾坤古琴',   pool: [6, 8, 28, 30, 31, 42, 44],                 slot: 6,  tile: 7 },
+    { name: '锁妖亭',   feature: '盘龙拐杖',   pool: [4, 19, 21, 23, 36, 38, 50],                slot: 7,  tile: 10 },
+    { name: '噬阴潭',   feature: '镇魂铃',     pool: [13, 14, 23, 28, 30, 36, 46],                slot: 8,  tile: 12 },
+    { name: '散魂坪',   feature: '聚宝金烟斗', pool: [3, 7, 10, 38, 39],                         slot: 9,  tile: 11 },
+    { name: '枯骨林',   feature: '兽骨战矛',   pool: [5, 11, 14, 26, 34, 41, 49],                slot: 10, tile: 4 },
+    { name: '灵息泉',   feature: '玄玉参',     pool: [0, 1, 6, 7, 9, 15, 18, 22, 35, 41],        slot: 11, tile: 9 },
+    { name: '败战台',   feature: '四象神炉',   pool: [2, 3, 10, 12, 17, 25, 43, 48],             slot: 12, tile: 14 },
 ];
 
 /** 13 个区域的精确切图坐标（由 1125×2000 探索原图裁切换算到 720×1242 中心坐标系） */

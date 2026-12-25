@@ -287,7 +287,7 @@ export class App {
         const t = this.s.t!;
         if (--t.hp <= 0) {
             t.rooms[t.where].push({ cost: 0, x: { id: 11, q: 2, w: 1, h: 1 } });
-            this.msg('灵狼退散，掉落蓝品星辰珠');
+            this.msg(`灵狼退散，掉落蓝品${ITEM_NAMES[11]}`);
         }
         this.render();
     }

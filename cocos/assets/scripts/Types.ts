@@ -2,8 +2,9 @@
 
 import { sys } from 'cc';
 import {
-    ITEM_SIZES, NEED, PER_GOLD, PER_QI, REGIONS, WEIGHTS,
+    NEED, PER_GOLD, PER_QI, REGIONS, WEIGHTS,
 } from './Data';
+import { ITEM_WH } from './ItemTable';
 
 export interface Item {
     /** 宝物 id（0..11） */
@@ -116,11 +117,10 @@ export function realmStage(s: Save): string {
 
 function roll(i: number, k: number): Item {
     const id = pick(REGIONS[i].pool);
-    const n = ITEM_SIZES[id];
+    const [w, h] = ITEM_WH[id];
     const r = Math.random() * 100;
     const q = WEIGHTS[k].filter((v) => r >= v).length;
-    const w = n === 4 ? 2 : pick([1, n]);
-    return { id, q, w, h: n / w };
+    return { id, q, w, h };
 }
 
 export function makeRoom(i: number): Room[] {

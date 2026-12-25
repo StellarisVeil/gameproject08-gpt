@@ -310,7 +310,7 @@ function buildPage(col: Column, app: App, kind: string) {
     if (kind === '宗门') {
         const signDone = s.day === todayStr();
         col.title('栖霞宗门');
-        col.text(`第 ${s.round} 世　·　回洞府 ${s.runs} 次　·　图鉴 ${s.found.length}/12`, 23, C.inkSoft, 10);
+        col.text(`第 ${s.round} 世　·　回洞府 ${s.runs} 次　·　图鉴 ${s.found.length}/${ITEM_NAMES.length}`, 23, C.inkSoft, 10);
         col.line(8);
 
         const r1 = box(col.root, 'SignRow', 0, 0, INNER, 82);
@@ -345,13 +345,13 @@ function buildPage(col: Column, app: App, kind: string) {
 
     if (kind === '宝囊') {
         col.title('宝囊');
-        col.text(`乾坤袋 ${s.rows * 4} 格　·　待理宝物 ${s.store.length} 件　·　图鉴 ${s.found.length}/12`, 22, C.inkSoft, 10);
+        col.text(`乾坤袋 ${s.rows * 4} 格　·　待理宝物 ${s.store.length} 件　·　图鉴 ${s.found.length}/${ITEM_NAMES.length}`, 22, C.inkSoft, 10);
         col.line(8);
 
         const rows = [
             { t: '回洞府理宝', sub: `仓库现有 ${s.store.length} 件宝物，可出售或炼化为灵气`, btn: '打开', act: () => app.show('sell'), accent: s.store.length > 0 },
             { t: '乾坤袋扩容', sub: `当前容量 ${s.rows * 4} 格，最高 24 格`, btn: s.rows < 6 ? `${60 * (s.rows - 3)} 灵石` : '已满', act: () => app.show('乾坤袋'), accent: false },
-            { t: '珍宝图鉴', sub: `已收集 ${s.found.length} / 12 种奇珍`, btn: '查看', act: () => app.show('图鉴'), accent: false },
+            { t: '珍宝图鉴', sub: `已收集 ${s.found.length} / ${ITEM_NAMES.length} 种奇珍`, btn: '查看', act: () => app.show('图鉴'), accent: false },
         ];
         rows.forEach((item, idx) => {
             const rw = box(col.root, `BagRow${idx}`, 0, 0, INNER, 82);
@@ -434,10 +434,10 @@ function buildPage(col: Column, app: App, kind: string) {
 
     if (kind === '图鉴') {
         col.title('珍宝图鉴');
-        col.text(`已带回 ${s.found.length} / 12`, 26, C.inkSoft, 12);
-        const cols = 4;
+        col.text(`已带回 ${s.found.length} / ${ITEM_NAMES.length}`, 26, C.inkSoft, 12);
+        const cols = 5;
         const cw = INNER / cols;
-        const chh = 132;
+        const chh = 92;
         const rows = Math.ceil(ITEM_NAMES.length / cols);
         const grid = box(col.root, 'Catalog', 0, 0, INNER, rows * chh);
         ITEM_NAMES.forEach((name, i) => {
@@ -445,15 +445,15 @@ function buildPage(col: Column, app: App, kind: string) {
             const r = Math.floor(i / cols);
             const cx = -INNER / 2 + cw / 2 + c * cw;
             const cy = (rows * chh) / 2 - chh / 2 - r * chh;
-            const cell = box(grid, `Cat${i}`, cx, cy, cw - 8, chh - 8);
-            rect(cell, 'Bg', 0, 0, cw - 12, chh - 12, '#16262f', 8, 255, C.gold, 1);
+            const cell = box(grid, `Cat${i}`, cx, cy, cw - 6, chh - 6);
+            rect(cell, 'Bg', 0, 0, cw - 10, chh - 10, '#16262f', 8, 255, C.gold, 1);
             const ic = itemIcon(i);
             const known = s.found.includes(i);
             if (ic) {
-                const sp = sprite(cell, `item${i}`, 0, 22, 72, 72);
+                const sp = sprite(cell, `item${i}`, 0, 14, 54, 54);
                 if (!known) sp.color.set(255, 255, 255, 128);
             }
-            label(cell, name, 0, -40, 20, C.ink);
+            label(cell, name, 0, -32, name.length >= 7 ? 12 : name.length === 6 ? 13 : 15, C.ink);
         });
         col.add(grid, rows * chh, 12);
         col.add(button(col.root, 0, 0, 300, 76, '返回洞府', close, { fontSize: 28 }), 76, 0);
